@@ -1,10 +1,17 @@
 extends Node
 
 const SPAWN_RADIUS: int = 150
+const ELITE_HEALTH_MULTIPLIER := 5.0
+const ELITE_SCALE := Vector2(1.35, 1.35)
+
+signal elite_spawned(minute: int, elite: Node2D)
+signal boss_spawned(boss: Node2D)
+signal boss_reveal_requested(localization_key: String)
 
 @export var basic_enemy_scene: PackedScene
 @export var wizard_enemy_scene: PackedScene
 @export var bat_enemy_scene: PackedScene
+@export var boss_scene: PackedScene
 @export var arena_time_manager: ArenaTimeManager
 
 @onready var timer = $Timer
@@ -17,6 +24,8 @@ func _ready() -> void:
 	base_spawn_time = timer.wait_time
 	timer.timeout.connect(on_timer_timeout)
 	arena_time_manager.arena_difficulty_increased.connect(on_arena_difficulty_increased)
+	arena_time_manager.minute_elapsed.connect(on_minute_elapsed)
+	arena_time_manager.dawn_reached.connect(on_dawn_reached)
 
 func get_spawn_position() -> Vector2:
 	var player = get_tree().get_first_node_in_group('player') as Node2D
@@ -62,4 +71,52 @@ func on_arena_difficulty_increased(arena_difficulty: int) -> void:
 		enemy_table.add_item(wizard_enemy_scene, 15)
 	if arena_difficulty == 18:
 		enemy_table.add_item(bat_enemy_scene, 10)
+
+func on_minute_elapsed(minute: int) -> void:
+	if arena_time_manager.has_reached_dawn:
+		return
+	var elite = spawn_enemy(basic_enemy_scene)
+	if elite == null:
+		return
+	elite.name = "Elite_%d" % minute
+	elite.scale = ELITE_SCALE
+	elite.set_meta("arena_enemy_tier", "elite")
+	var health_component = elite.get_node_or_null("HealthComponent") as HealthComponent
+	if health_component != null:
+		health_component.max_health *= ELITE_HEALTH_MULTIPLIER
+		health_component.current_health = health_component.max_health
+	var velocity_component = elite.get_node_or_null("VelocityComponent") as VelocityComponent
+	if velocity_component != null:
+		velocity_component.max_speed = int(velocity_component.max_speed * 1.15)
+	elite_spawned.emit(minute, elite)
+
+func on_dawn_reached() -> void:
+	if boss_scene == null:
+		arena_time_manager.complete_arena()
+		return
+	var boss = spawn_enemy(boss_scene)
+	if boss == null:
+		arena_time_manager.complete_arena()
+		return
+	boss.name = "BossHeran"
+	boss.set_meta("arena_enemy_tier", "boss")
+	var health_component = boss.get_node_or_null("HealthComponent") as HealthComponent
+	if health_component != null:
+		health_component.died.connect(on_boss_defeated)
+	boss_spawned.emit(boss)
+	boss_reveal_requested.emit("boss.heran.reveal")
+
+func on_boss_defeated() -> void:
+	arena_time_manager.complete_arena()
+
+func spawn_enemy(enemy_scene: PackedScene) -> Node2D:
+	if enemy_scene == null:
+		return null
+	var entities_layer = get_tree().get_first_node_in_group('entities_layer') as Node2D
+	if entities_layer == null:
+		return null
+	var enemy = enemy_scene.instantiate() as Node2D
+	entities_layer.add_child(enemy)
+	enemy.global_position = get_spawn_position()
+	return enemy
 		

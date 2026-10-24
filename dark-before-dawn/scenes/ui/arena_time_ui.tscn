@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3 uid="uid://bwme5dww0vuv5"]
 
-[ext_resource type="Script" path="res://scenes/ui/arena_time_ui.gd" id="1_uuern"]
+[ext_resource type="Script" uid="uid://sjrrdel3i4lm" path="res://scenes/ui/arena_time_ui.gd" id="1_uuern"]
 
 [node name="ArenaTimeUI" type="CanvasLayer"]
 offset = Vector2(2.08165e-12, 10)
@@ -16,7 +16,19 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/margin_top = 8
 
-[node name="Label" type="Label" parent="MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="DawnProgressBar" type="ProgressBar" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 14)
+layout_mode = 2
+size_flags_horizontal = 4
+max_value = 100.0
+show_percentage = false
+
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
@@ -26,4 +38,4 @@ theme_override_colors/font_outline_color = Color(0.247059, 0.14902, 0.192157, 1)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 0
 theme_override_constants/outline_size = 6
-text = "Game Time"
+text = "0:00"

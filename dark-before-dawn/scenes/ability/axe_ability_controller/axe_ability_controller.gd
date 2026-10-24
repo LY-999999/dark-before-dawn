@@ -19,6 +19,7 @@ func on_timer_timeout() -> void:
 	if foreground == null: return
 	
 	var axe_instance = axe_ability_scene.instantiate() as Node2D
+	axe_instance.start_direction = AimTargeting.get_aim_direction(player)
 	foreground.add_child(axe_instance)
 	
 	axe_instance.global_position = player.global_position
