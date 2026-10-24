@@ -5,9 +5,10 @@ const MAX_RADIUS = 100
 @onready var hitbox_component = $HitboxComponent
 
 var base_rotation = Vector2.RIGHT
+var start_direction = Vector2.RIGHT
 
 func _ready() -> void:
-	base_rotation = Vector2.RIGHT.rotated(randf_range(0, TAU))
+	base_rotation = start_direction.normalized()
 	
 	var tween = create_tween()
 	tween.tween_method(
