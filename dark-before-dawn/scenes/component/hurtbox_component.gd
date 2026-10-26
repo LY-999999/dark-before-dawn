@@ -22,9 +22,13 @@ func on_area_entered(area: Area2D) -> void:
 	
 	floating_text.global_position = global_position+ (Vector2.UP * 16)
 	
-	var format_string = '%0.1f'
-	if round(hitbox_component.damage) == hitbox_component.damage:
-		format_string = "%0.0f"
-		
-	floating_text.start(format_string % hitbox_component.damage)
+	floating_text.start(format_damage(hitbox_component.damage))
 	hit.emit()
+
+## 伤害飘字：默认取整；开启“伤害小数”后，只有真带小数的才显示一位小数。
+func format_damage(amount: float) -> String:
+	var value := snappedf(amount, 0.1)
+	var show_decimals: bool = SaveManager.get_setting('show_decimal_damage', false)
+	if not show_decimals or is_equal_approx(value, roundf(value)):
+		return "%d" % int(roundf(value))
+	return "%0.1f" % value

@@ -28,8 +28,8 @@ func _ready() -> void:
 	quit_button.pressed.connect(on_quit_button_pressed)
 
 func set_defeat() -> void:
-	title_label.text = "Defeat"
-	description_label.text = "You Lost!"
+	title_label.text = "失败"
+	description_label.text = "你输了！"
 	play_jingle(true)
 
 func play_jingle(defeat: bool = false):

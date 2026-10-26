@@ -3,6 +3,7 @@ extends CanvasLayer
 signal back_pressed
 
 @onready var window_button: Button = %WindowButton
+@onready var decimal_button: Button = %DecimalButton
 @onready var sfx_slider: HSlider = %SfxSlider
 @onready var music_slider: HSlider = %MusicSlider
 @onready var back_button: Button = %BackButton
@@ -10,18 +11,29 @@ signal back_pressed
 func _ready() -> void:
 	back_button.pressed.connect(on_back_pressed)
 	window_button.pressed.connect(on_window_button_pressed)
+	decimal_button.pressed.connect(on_decimal_button_pressed)
 	sfx_slider.value_changed.connect(on_audio_slider_changed.bind("SFX"))
 	music_slider.value_changed.connect(on_audio_slider_changed.bind("MUSIC"))
 	update_display()
 
 func update_display():
-	window_button.text = "Windowed"
+	window_button.text = "窗口化"
 	
 	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
-		window_button.text = "Fullscreen"
+		window_button.text = "全屏"
 		
 	sfx_slider.value = get_bus_volume_percent('SFX')
 	music_slider.value = get_bus_volume_percent('MUSIC')
+	update_decimal_button()
+
+func update_decimal_button() -> void:
+	var show_decimals: bool = SaveManager.get_setting('show_decimal_damage', false)
+	decimal_button.text = "显示小数：%s" % ("开" if show_decimals else "关")
+
+func on_decimal_button_pressed() -> void:
+	var show_decimals: bool = SaveManager.get_setting('show_decimal_damage', false)
+	SaveManager.set_setting('show_decimal_damage', not show_decimals)
+	update_decimal_button()
 
 func get_bus_volume_percent(bus_name: String):
 	var bus_index = AudioServer.get_bus_index(bus_name)

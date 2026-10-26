@@ -33,3 +33,18 @@ func remove_item(item_to_remove) -> void:
 	weight_sum = 0
 	for item in items:
 		weight_sum += item['weight']
+
+## 改某一项的权重（管理员模式、稀有技能保底等场景用）
+func set_item_weight(item_to_change, weight: int) -> void:
+	weight_sum = 0
+	for item in items:
+		if item['item'] == item_to_change:
+			item['weight'] = weight
+		weight_sum += item['weight']
+
+## 取某一项的当前权重，没有则返回 0
+func get_item_weight(target_item) -> int:
+	for item in items:
+		if item['item'] == target_item:
+			return item['weight']
+	return 0
