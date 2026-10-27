@@ -38,6 +38,7 @@ const TRAINING_DUMMY_SCENE := preload("res://scenes/game_object/training_dummy/t
 @onready var spawn_boss_button: Button = %SpawnBoss
 @onready var spawn_dummy_button: Button = %SpawnDummy
 @onready var clear_button: Button = %ClearButton
+@onready var toggle_spawn_button: Button = %ToggleSpawnButton
 @onready var god_button: Button = %GodButton
 @onready var level_up_button: Button = %LevelUpButton
 @onready var open_upgrades_button: Button = %OpenUpgradesButton
@@ -79,6 +80,7 @@ func _ready() -> void:
 	spawn_boss_button.pressed.connect(_spawn.bind("boss"))
 	spawn_dummy_button.pressed.connect(_spawn_training_dummy)
 	clear_button.pressed.connect(_clear_enemies)
+	toggle_spawn_button.pressed.connect(_toggle_spawning)
 	god_button.pressed.connect(_toggle_god)
 	level_up_button.pressed.connect(_level_up)
 	open_upgrades_button.pressed.connect(_open_upgrade_panel)
@@ -464,10 +466,26 @@ func _free_ability_controller(player: Player, upgrade_id: String, count: int) ->
 func _refresh() -> void:
 	_update_enemy_count()
 	_update_god_button()
+	_update_spawn_button()
 
 
 func _update_enemy_count() -> void:
 	enemy_count_label.text = "场上敌人：%d" % get_tree().get_nodes_in_group("enemy").size()
+
+
+## 停止/恢复自动刷怪（普通刷怪、整分钟精英、黎明 Boss 一起停）
+func _toggle_spawning() -> void:
+	var manager := _enemy_manager()
+	if manager == null:
+		return
+	manager.spawn_enabled = not manager.spawn_enabled
+	_update_spawn_button()
+
+
+func _update_spawn_button() -> void:
+	var manager := _enemy_manager()
+	var enabled: bool = manager == null or manager.spawn_enabled
+	toggle_spawn_button.text = "自动刷怪：%s" % ("开" if enabled else "关")
 
 
 func _update_god_button() -> void:

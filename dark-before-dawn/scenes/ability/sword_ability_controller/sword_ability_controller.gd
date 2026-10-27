@@ -34,6 +34,12 @@ func on_timer_timeout():
 	sword_instance.hitbox_component.damage = base_damage * additional_damage_percent
 	sword_instance.global_position = player.global_position + (aim_direction * attack_distance)
 	sword_instance.rotation = aim_direction.angle()
+	# 攻击范围越大，剑本身（连同伤害判定框）一起放大
+	sword_instance.scale = Vector2.ONE * get_range_scale()
+
+## 以基础射程为 1 的缩放系数：1.0 / 1.15 / 1.3 / 1.45
+func get_range_scale() -> float:
+	return attack_range / BASE_RANGE
 
 ## 鼠标离角色太近时，回退到“最近的敌人”方向，保证总有朝向。
 func get_aim_direction(player: Node2D) -> Vector2:
