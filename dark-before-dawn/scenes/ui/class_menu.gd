@@ -11,6 +11,15 @@ var _is_leaving: bool = false
 
 func _ready():
 	back_button.pressed.connect(on_back_pressed)
+	ClassManager.class_visibility_changed.connect(_rebuild_cards)
+	_rebuild_cards()
+
+## 按当前可见职业重建卡片（管理员切换“其它职业”时实时生效）
+func _rebuild_cards() -> void:
+	if _is_leaving:
+		return
+	for child in grid_container.get_children():
+		child.queue_free()
 	for player_class_id in ClassManager.get_visible_class_ids():
 		var player_class_card_instance = player_class_card_scene.instantiate()
 		grid_container.add_child(player_class_card_instance)

@@ -114,8 +114,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if not _is_toggle_key(event):
 		return
-	if not _in_combat():
-		return
 	get_viewport().set_input_as_handled()
 
 	if not _unlocked:
@@ -470,6 +468,29 @@ func _refresh() -> void:
 	_update_god_button()
 	_update_spawn_button()
 	_update_hidden_classes_button()
+	_update_availability()
+
+
+## 战斗外（主菜单/角色/选项）只能动“其它职业”，其余按钮置灰；战斗中反过来。
+func _update_availability() -> void:
+	var in_combat := _in_combat()
+	var combat_only: Array = [
+		spawn_count_option,
+		spawn_slime_button,
+		spawn_wizard_button,
+		spawn_bat_button,
+		spawn_elite_button,
+		spawn_boss_button,
+		spawn_dummy_button,
+		clear_button,
+		toggle_spawn_button,
+		god_button,
+		level_up_button,
+		open_upgrades_button,
+	]
+	for control in combat_only:
+		control.disabled = not in_combat
+	toggle_hidden_classes_button.disabled = in_combat
 
 
 func _update_enemy_count() -> void:

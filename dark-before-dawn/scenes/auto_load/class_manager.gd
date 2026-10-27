@@ -13,8 +13,15 @@ const CLASS_ORDER := ['knight', 'archer', 'default', 'skeleton']
 ## 默认隐藏的职业（在管理员模式里打开“其它职业”后才显示）
 const HIDDEN_CLASSES := ['default', 'skeleton']
 
-## 管理员模式开关：是否把隐藏职业也列出来
-var show_hidden_classes: bool = false
+## 是否把隐藏职业也列出来（切到管理员模式开关时广播，角色面板会实时重建）
+signal class_visibility_changed
+
+var show_hidden_classes: bool = false:
+	set(value):
+		if show_hidden_classes == value:
+			return
+		show_hidden_classes = value
+		class_visibility_changed.emit()
 
 var current_class: PlayerClass = preload('res://resources/player_classes/knight.tres')
 
