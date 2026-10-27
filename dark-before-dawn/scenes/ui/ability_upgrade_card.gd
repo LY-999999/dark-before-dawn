@@ -35,7 +35,37 @@ func select_card() -> void:
 
 func set_ability_upgrade(upgrade: AbilityUpgrade):
 	name_label.text = upgrade.name
-	description_label.text = upgrade.description
+	description_label.text = get_display_description(upgrade)
+
+## 描述随“是否已经拥有铁砧”变化：
+##   - 剑/斧伤害卡在拥有铁砧后，追加一行对铁砧的加成（1/3：剑 15% → 5%，斧 10% → 3.3%）
+##   - 攻击范围卡在拥有铁砧后，才说明同时强化铁砧
+func get_display_description(upgrade: AbilityUpgrade) -> String:
+	var has_anvil := has_anvil_upgrade()
+	match upgrade.id:
+		'sword_damage':
+			if has_anvil:
+				return "%s\n（铁砧伤害 +5%%）" % upgrade.description
+		'axe_damage':
+			if has_anvil:
+				return "%s\n（铁砧伤害 +3.3%%）" % upgrade.description
+		'sword_range':
+			if has_anvil:
+				return "剑击与铁砧的攻击距离提升 15%。"
+			return "剑击攻击距离提升 15%。"
+	return upgrade.description
+
+func has_anvil_upgrade() -> bool:
+	var manager := find_upgrade_manager()
+	return manager != null and manager.current_upgrades.has('anvil')
+
+func find_upgrade_manager() -> Node:
+	var node := get_parent()
+	while node != null:
+		if node.name == "UpgradeManager":
+			return node
+		node = node.get_parent()
+	return null
 
 func on_gui_input(event: InputEvent):
 	if disabled: return

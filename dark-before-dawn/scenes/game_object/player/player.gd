@@ -98,7 +98,10 @@ func on_health_changed() -> void:
 func on_ability_upgrade_added(ability_upgrade: AbilityUpgrade, current_upgrades: Dictionary) -> void:
 	if ability_upgrade is Ability:
 		var ability = ability_upgrade as Ability
-		abilities.add_child(ability.ability_controller_scene.instantiate())
+		var controller: Node = ability.ability_controller_scene.instantiate()
+		# 打上来源标记，管理员模式按标记移除对应能力
+		controller.set_meta("ability_upgrade_id", ability_upgrade.id)
+		abilities.add_child(controller)
 	elif ability_upgrade.id == 'player_speed':
 		velocity_component.max_speed = base_speed + (base_speed * current_upgrades["player_speed"]["quantity"] * .1)
 

@@ -7,11 +7,15 @@ signal health_decreased
 
 @export var max_health: float = 10
 var current_health: float
+## 为 true 时忽略一切伤害（管理员模式的“无敌”开关用）。
+var invincible: bool = false
 
 func _ready() -> void:
 	current_health = max_health
 
 func damage(damage_amount: float) -> void:
+	if invincible and damage_amount > 0:
+		return
 	current_health = clamp(current_health - damage_amount, 0, max_health)
 	health_changed.emit()
 	if damage_amount > 0:

@@ -1,0 +1,325 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/admin_panel.gd" id="1_admin"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_input"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+bg_color = Color(0.72549, 0.760784, 0.811765, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.145098, 0.164706, 0.266667, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_input_focus"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+bg_color = Color(0.858824, 0.890196, 0.937255, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.996078, 0.682353, 0.203922, 1)
+
+[node name="AdminPanel" type="CanvasLayer"]
+process_mode = 3
+layer = 100
+script = ExtResource("1_admin")
+
+[node name="Panel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 250.0
+offset_bottom = 300.0
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Panel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+theme_override_font_sizes/font_size = 20
+text = "管理员模式"
+
+[node name="CloseButton" type="Button" parent="Panel/Margin/VBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "关闭"
+
+[node name="Sep1" type="HSeparator" parent="Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="SpawnRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SpawnLabel" type="Label" parent="Panel/Margin/VBox/SpawnRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "每次生成"
+
+[node name="SpawnCount" type="OptionButton" parent="Panel/Margin/VBox/SpawnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+
+[node name="SpawnGrid" type="GridContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 3
+
+[node name="SpawnSlime" type="Button" parent="Panel/Margin/VBox/SpawnGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "史莱姆"
+
+[node name="SpawnWizard" type="Button" parent="Panel/Margin/VBox/SpawnGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "法师"
+
+[node name="SpawnBat" type="Button" parent="Panel/Margin/VBox/SpawnGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "蝙蝠"
+
+[node name="SpawnElite" type="Button" parent="Panel/Margin/VBox/SpawnGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "精英"
+
+[node name="SpawnBoss" type="Button" parent="Panel/Margin/VBox/SpawnGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "赫岚"
+
+[node name="SpawnDummy" type="Button" parent="Panel/Margin/VBox/SpawnGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "人偶"
+
+[node name="ClearButton" type="Button" parent="Panel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "清空场上敌人"
+
+[node name="Sep2" type="HSeparator" parent="Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="BuffRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="GodButton" type="Button" parent="Panel/Margin/VBox/BuffRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "无敌：关"
+
+[node name="LevelUpButton" type="Button" parent="Panel/Margin/VBox/BuffRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "立即升级"
+
+[node name="OpenUpgradesButton" type="Button" parent="Panel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "局内强化 ▸"
+
+[node name="Sep3" type="HSeparator" parent="Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="EnemyCountLabel" type="Label" parent="Panel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "场上敌人：0"
+
+[node name="UpgradePanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 250.0
+offset_bottom = 300.0
+
+[node name="Margin" type="MarginContainer" parent="UpgradePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="UpgradePanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="HBoxContainer" parent="UpgradePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="UpgradePanel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+theme_override_font_sizes/font_size = 20
+text = "局内强化"
+
+[node name="UpgradeBackButton" type="Button" parent="UpgradePanel/Margin/VBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "返回"
+
+[node name="Sep1" type="HSeparator" parent="UpgradePanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="UpgradePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 186)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="UpgradeList" type="VBoxContainer" parent="UpgradePanel/Margin/VBox/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="Sep2" type="HSeparator" parent="UpgradePanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="Footer" type="HBoxContainer" parent="UpgradePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="UpgradeMaxButton" type="Button" parent="UpgradePanel/Margin/VBox/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "全部拉满"
+
+[node name="UpgradeResetButton" type="Button" parent="UpgradePanel/Margin/VBox/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "全部归零"
+
+[node name="PasswordPrompt" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="PasswordPrompt"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0470588, 0.0313725, 0.0588235, 0.72)
+
+[node name="Center" type="CenterContainer" parent="PasswordPrompt"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Box" type="PanelContainer" parent="PasswordPrompt/Center"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="PasswordPrompt/Center/Box"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="PasswordPrompt/Center/Box/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="PasswordPrompt/Center/Box/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "管理员模式"
+horizontal_alignment = 1
+
+[node name="PasswordEdit" type="LineEdit" parent="PasswordPrompt/Center/Box/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.145098, 0.0980392, 0.14902, 1)
+theme_override_colors/font_placeholder_color = Color(0.396078, 0.396078, 0.439216, 1)
+theme_override_colors/caret_color = Color(0.145098, 0.0980392, 0.14902, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+theme_override_styles/focus = SubResource("StyleBoxFlat_input_focus")
+placeholder_text = "请输入密码"
+secret = true
+alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="PasswordPrompt/Center/Box/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="PasswordConfirm" type="Button" parent="PasswordPrompt/Center/Box/Margin/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "确定"
+
+[node name="PasswordCancel" type="Button" parent="PasswordPrompt/Center/Box/Margin/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "取消"
+
+[node name="PasswordHint" type="Label" parent="PasswordPrompt/Center/Box/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.419608, 0.419608, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1

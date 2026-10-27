@@ -7,5 +7,5 @@ script = ExtResource("1_ijvyp")
 id = "health_regeneration"
 max_quantity = 3
 experience_cost = 100
-title = "Health Regeneration"
-description = "Regenerates 1 HP per level every 30 seconds"
+title = "生命恢复"
+description = "每 30 秒恢复 1 点生命，每级叠加。"

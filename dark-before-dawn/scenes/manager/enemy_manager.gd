@@ -75,9 +75,13 @@ func on_arena_difficulty_increased(arena_difficulty: int) -> void:
 func on_minute_elapsed(minute: int) -> void:
 	if arena_time_manager.has_reached_dawn:
 		return
+	spawn_elite(minute)
+
+## 生成一只精英敌人。整分钟事件与管理员面板共用。
+func spawn_elite(minute: int = 1) -> Node2D:
 	var elite = spawn_enemy(basic_enemy_scene)
 	if elite == null:
-		return
+		return null
 	elite.name = "Elite_%d" % minute
 	elite.scale = ELITE_SCALE
 	elite.set_meta("arena_enemy_tier", "elite")
@@ -85,19 +89,31 @@ func on_minute_elapsed(minute: int) -> void:
 	if health_component != null:
 		health_component.max_health *= ELITE_HEALTH_MULTIPLIER
 		health_component.current_health = health_component.max_health
+		health_component.died.connect(on_elite_defeated)
 	var velocity_component = elite.get_node_or_null("VelocityComponent") as VelocityComponent
 	if velocity_component != null:
 		velocity_component.max_speed = int(velocity_component.max_speed * 1.15)
 	elite_spawned.emit(minute, elite)
+	return elite
+
+## 精英被击杀：广播出去，升级管理器会在下一次升级里提高铁砧的权重。
+func on_elite_defeated() -> void:
+	GameEvents.emit_elite_defeated()
 
 func on_dawn_reached() -> void:
+	spawn_boss()
+
+## 生成终局 Boss。黎明事件与管理员面板共用。
+func spawn_boss() -> Node2D:
 	if boss_scene == null:
-		arena_time_manager.complete_arena()
-		return
+		if arena_time_manager != null:
+			arena_time_manager.complete_arena()
+		return null
 	var boss = spawn_enemy(boss_scene)
 	if boss == null:
-		arena_time_manager.complete_arena()
-		return
+		if arena_time_manager != null:
+			arena_time_manager.complete_arena()
+		return null
 	boss.name = "BossHeran"
 	boss.set_meta("arena_enemy_tier", "boss")
 	var health_component = boss.get_node_or_null("HealthComponent") as HealthComponent
@@ -105,6 +121,7 @@ func on_dawn_reached() -> void:
 		health_component.died.connect(on_boss_defeated)
 	boss_spawned.emit(boss)
 	boss_reveal_requested.emit("boss.heran.reveal")
+	return boss
 
 func on_boss_defeated() -> void:
 	arena_time_manager.complete_arena()

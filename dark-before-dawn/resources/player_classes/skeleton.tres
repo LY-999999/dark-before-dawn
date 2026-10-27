@@ -8,5 +8,5 @@ id = "skeleton"
 max_level = 10
 experience_cost = 10
 texture_path = "res://assets/player/skins/skeleton.png"
-title = "Skeleton"
-description = "You are a Skeleton?"
+title = "骷髅"
+description = "你竟然是骷髅？"

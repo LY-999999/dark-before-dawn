@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=20 format=3 uid="uid://brlql0xngoccy"]
+[gd_resource type="Theme" format=3 uid="uid://brlql0xngoccy"]
 
 [ext_resource type="Texture2D" uid="uid://dp5oh0of1h36q" path="res://assets/ui/ui.png" id="1_2x2ti"]
 [ext_resource type="FontFile" uid="uid://di31ok0sye8e0" path="res://resources/theme/Rockboxcond12.ttf" id="1_qsfda"]
@@ -120,8 +120,15 @@ content_margin_right = 4.0
 content_margin_bottom = 0.0
 bg_color = Color(0.247059, 0.14902, 0.192157, 1)
 
+[sub_resource type="SystemFont" id="SystemFont_cjk"]
+font_names = PackedStringArray("Microsoft YaHei", "Microsoft YaHei UI", "Noto Sans SC", "SimHei", "PingFang SC", "Noto Sans CJK SC")
+
+[sub_resource type="FontVariation" id="FontVariation_ui"]
+fallbacks = Array[Font]([SubResource("SystemFont_cjk")])
+base_font = ExtResource("1_qsfda")
+
 [resource]
-default_font = ExtResource("1_qsfda")
+default_font = SubResource("FontVariation_ui")
 default_font_size = 16
 AlternatePanelContainer/base_type = &"PanelContainer"
 AlternatePanelContainer/styles/panel = SubResource("StyleBoxTexture_fa0k7")
