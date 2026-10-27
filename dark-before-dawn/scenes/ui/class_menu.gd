@@ -11,7 +11,7 @@ var _is_leaving: bool = false
 
 func _ready():
 	back_button.pressed.connect(on_back_pressed)
-	for player_class_id in ClassManager.PLAYER_CLASSES.keys():
+	for player_class_id in ClassManager.get_visible_class_ids():
 		var player_class_card_instance = player_class_card_scene.instantiate()
 		grid_container.add_child(player_class_card_instance)
 		player_class_card_instance.set_class_card(player_class_id)
