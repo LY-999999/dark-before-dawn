@@ -257,3 +257,7 @@ layout_mode = 2
 theme_type_variation = &"BlueOutlineLabel"
 text = "在此填写描述"
 autowrap_mode = 2
+
+[node name="RarityBorder" type="Panel" parent="."]
+layout_mode = 2
+mouse_filter = 2

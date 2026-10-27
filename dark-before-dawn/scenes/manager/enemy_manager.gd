@@ -134,6 +134,7 @@ func spawn_boss() -> Node2D:
 	return boss
 
 func on_boss_defeated() -> void:
+	GameEvents.emit_boss_defeated()
 	arena_time_manager.complete_arena()
 
 func spawn_enemy(enemy_scene: PackedScene) -> Node2D:
