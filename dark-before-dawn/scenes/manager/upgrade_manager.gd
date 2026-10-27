@@ -185,6 +185,11 @@ func on_upgrade_selected(upgrade: AbilityUpgrade) -> void:
 
 
 func on_level_up(current_level: int):
+	# 击杀过精英怪后的第一次升级：临时提高铁砧权重，抽完立刻还原
+	var boost_anvil: bool = anvil_boost_pending and not current_upgrades.has('anvil')
+	if boost_anvil:
+		upgrade_pool.set_item_weight(upgrade_anvil, ANVIL_BOOSTED_WEIGHT)
+
 	var upgrade_screen_instance = upgrade_screen_scene.instantiate()
 	add_child(upgrade_screen_instance)
 	var chosen_upgrades = pick_upgrades()
