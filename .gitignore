@@ -1,0 +1,6 @@
+# 工作区工具/产物，不纳入游戏版本库（避免误提交私人上下文与本地交付物）
+.workbuddy/
+logs/
+output/
+.DS_Store
+Thumbs.db
