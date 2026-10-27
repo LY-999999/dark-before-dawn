@@ -10,3 +10,4 @@ id = "anvil"
 max_quantity = 1
 name = "铁砧"
 description = "定期向敌人砸落铁砧。"
+rarity = 1

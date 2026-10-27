@@ -19,6 +19,9 @@ signal boss_reveal_requested(localization_key: String)
 var base_spawn_time = 0
 var enemy_table = WeightedTable.new()
 
+## 管理员模式可以关掉自动刷怪（普通刷怪、整分钟精英、黎明 Boss 一起停）
+var spawn_enabled: bool = true
+
 func _ready() -> void:
 	enemy_table.add_item(basic_enemy_scene, 10)
 	base_spawn_time = timer.wait_time
@@ -54,6 +57,9 @@ func get_spawn_position() -> Vector2:
 func on_timer_timeout() -> void:
 	timer.start()
 	
+	if not spawn_enabled:
+		return
+	
 	var enemy_scene = enemy_table.pick_item()
 	var enemy = enemy_scene.instantiate() as Node2D
 	var entities_layer = get_tree().get_first_node_in_group('entities_layer')
@@ -73,6 +79,8 @@ func on_arena_difficulty_increased(arena_difficulty: int) -> void:
 		enemy_table.add_item(bat_enemy_scene, 10)
 
 func on_minute_elapsed(minute: int) -> void:
+	if not spawn_enabled:
+		return
 	if arena_time_manager.has_reached_dawn:
 		return
 	spawn_elite(minute)
@@ -101,6 +109,8 @@ func on_elite_defeated() -> void:
 	GameEvents.emit_elite_defeated()
 
 func on_dawn_reached() -> void:
+	if not spawn_enabled:
+		return
 	spawn_boss()
 
 ## 生成终局 Boss。黎明事件与管理员面板共用。
@@ -124,6 +134,7 @@ func spawn_boss() -> Node2D:
 	return boss
 
 func on_boss_defeated() -> void:
+	GameEvents.emit_boss_defeated()
 	arena_time_manager.complete_arena()
 
 func spawn_enemy(enemy_scene: PackedScene) -> Node2D:

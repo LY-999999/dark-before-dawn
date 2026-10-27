@@ -4,3 +4,5 @@ logs/
 output/
 .DS_Store
 Thumbs.db
+﻿# Godot 自动生成的工程备份 / 打包产物
+*.zip

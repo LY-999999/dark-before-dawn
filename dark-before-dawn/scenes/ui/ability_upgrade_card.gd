@@ -6,6 +6,7 @@ signal selected
 @onready var description_label: Label = $%DescriptionLabel
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var hover_animation_player: AnimationPlayer = $HoverAnimationPlayer
+@onready var rarity_border: Panel = $RarityBorder
 
 var disabled = false
 
@@ -33,9 +34,29 @@ func select_card() -> void:
 	await animation_player.animation_finished
 	selected.emit()
 
+## 稀有度对应的卡片边框颜色：普通白、稀有蓝、罕见紫
+const RARITY_COLORS := {
+	AbilityUpgrade.Rarity.COMMON: Color(0.95, 0.95, 0.95),
+	AbilityUpgrade.Rarity.RARE: Color(0.30, 0.62, 1.0),
+	AbilityUpgrade.Rarity.EPIC: Color(0.72, 0.40, 1.0),
+}
+
 func set_ability_upgrade(upgrade: AbilityUpgrade):
 	name_label.text = upgrade.name
 	description_label.text = get_display_description(upgrade)
+	_apply_rarity_style(upgrade.rarity)
+
+## 用一圈彩色描边标出稀有度
+func _apply_rarity_style(rarity: int) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0, 0, 0, 0)
+	style.draw_center = false
+	style.border_width_left = 3
+	style.border_width_top = 3
+	style.border_width_right = 3
+	style.border_width_bottom = 3
+	style.border_color = RARITY_COLORS.get(rarity, Color.WHITE)
+	rarity_border.add_theme_stylebox_override("panel", style)
 
 ## 描述随“是否已经拥有铁砧”变化：
 ##   - 剑/斧伤害卡在拥有铁砧后，追加一行对铁砧的加成（1/3：剑 15% → 5%，斧 10% → 3.3%）

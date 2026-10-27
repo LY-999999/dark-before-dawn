@@ -44,6 +44,12 @@ func on_timer_timeout() -> void:
 	get_tree().get_first_node_in_group('foreground_layer').add_child(anvil_ability)
 	anvil_ability.global_position = spawn_position
 	anvil_ability.hitbox_component.damage = damage
+	# 攻击范围越大，铁砧本身（连同爆炸判定圈）一起放大
+	anvil_ability.scale = Vector2.ONE * get_range_scale()
+
+## 以基础射程为 1 的缩放系数：1.0 / 1.15 / 1.3 / 1.45
+func get_range_scale() -> float:
+	return attack_range / BASE_RANGE
 
 ## 落点：范围内最近的敌人（带偏移，可能砸偏）；没有敌人就在攻击范围内随机挑一个位置。
 func get_landing_position(player: Node2D) -> Vector2:

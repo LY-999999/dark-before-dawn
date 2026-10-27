@@ -1,4 +1,4 @@
-[gd_resource type="TileSet" load_steps=3 format=3 uid="uid://bi1cr8sj75vwr"]
+[gd_resource type="TileSet" format=3 uid="uid://bi1cr8sj75vwr"]
 
 [ext_resource type="Texture2D" uid="uid://bfj6xu6ymyo8v" path="res://assets/environment/tilemap_packed.png" id="1_t6rdk"]
 

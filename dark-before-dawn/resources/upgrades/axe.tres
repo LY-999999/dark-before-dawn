@@ -10,3 +10,4 @@ id = "axe"
 max_quantity = 1
 name = "飞斧"
 description = "定期抛出旋转的飞斧。"
+rarity = 1

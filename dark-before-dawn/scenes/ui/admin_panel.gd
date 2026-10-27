@@ -38,6 +38,8 @@ const TRAINING_DUMMY_SCENE := preload("res://scenes/game_object/training_dummy/t
 @onready var spawn_boss_button: Button = %SpawnBoss
 @onready var spawn_dummy_button: Button = %SpawnDummy
 @onready var clear_button: Button = %ClearButton
+@onready var toggle_spawn_button: Button = %ToggleSpawnButton
+@onready var toggle_hidden_classes_button: Button = %ToggleHiddenClassesButton
 @onready var god_button: Button = %GodButton
 @onready var level_up_button: Button = %LevelUpButton
 @onready var open_upgrades_button: Button = %OpenUpgradesButton
@@ -79,6 +81,8 @@ func _ready() -> void:
 	spawn_boss_button.pressed.connect(_spawn.bind("boss"))
 	spawn_dummy_button.pressed.connect(_spawn_training_dummy)
 	clear_button.pressed.connect(_clear_enemies)
+	toggle_spawn_button.pressed.connect(_toggle_spawning)
+	toggle_hidden_classes_button.pressed.connect(_toggle_hidden_classes)
 	god_button.pressed.connect(_toggle_god)
 	level_up_button.pressed.connect(_level_up)
 	open_upgrades_button.pressed.connect(_open_upgrade_panel)
@@ -109,8 +113,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if not _is_toggle_key(event):
-		return
-	if not _in_combat():
 		return
 	get_viewport().set_input_as_handled()
 
@@ -464,10 +466,65 @@ func _free_ability_controller(player: Player, upgrade_id: String, count: int) ->
 func _refresh() -> void:
 	_update_enemy_count()
 	_update_god_button()
+	_update_spawn_button()
+	_update_hidden_classes_button()
+	_update_availability()
+
+
+## 战斗外（主菜单/角色/选项）只能动“其它职业”，其余按钮置灰；战斗中反过来。
+func _update_availability() -> void:
+	var in_combat := _in_combat()
+	var combat_only: Array = [
+		spawn_count_option,
+		spawn_slime_button,
+		spawn_wizard_button,
+		spawn_bat_button,
+		spawn_elite_button,
+		spawn_boss_button,
+		spawn_dummy_button,
+		clear_button,
+		toggle_spawn_button,
+		god_button,
+		level_up_button,
+		open_upgrades_button,
+	]
+	for control in combat_only:
+		control.disabled = not in_combat
+	toggle_hidden_classes_button.disabled = in_combat
 
 
 func _update_enemy_count() -> void:
 	enemy_count_label.text = "场上敌人：%d" % get_tree().get_nodes_in_group("enemy").size()
+
+
+## 停止/恢复自动刷怪（普通刷怪、整分钟精英、黎明 Boss 一起停）
+func _toggle_spawning() -> void:
+	var manager := _enemy_manager()
+	if manager == null:
+		return
+	manager.spawn_enabled = not manager.spawn_enabled
+	_update_spawn_button()
+
+
+func _update_spawn_button() -> void:
+	var manager := _enemy_manager()
+	var enabled: bool = manager == null or manager.spawn_enabled
+	toggle_spawn_button.text = "自动刷怪：%s" % ("开" if enabled else "关")
+
+
+## 角色面板里是否显示被隐藏的职业（无职业 / 骷髅）
+func _toggle_hidden_classes() -> void:
+	var class_manager := get_tree().root.get_node_or_null("ClassManager")
+	if class_manager == null:
+		return
+	class_manager.show_hidden_classes = not class_manager.show_hidden_classes
+	_update_hidden_classes_button()
+
+
+func _update_hidden_classes_button() -> void:
+	var class_manager := get_tree().root.get_node_or_null("ClassManager")
+	var shown: bool = class_manager != null and class_manager.show_hidden_classes
+	toggle_hidden_classes_button.text = "其它职业：%s" % ("开" if shown else "关")
 
 
 func _update_god_button() -> void:
