@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cvg6fknmyi1j2"
+path="res://.godot/imported/Your Highness.ogg-b5786134cdc6ca0210c26c499d03e11d.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/music/Your Highness.ogg"
+dest_files=["res://.godot/imported/Your Highness.ogg-b5786134cdc6ca0210c26c499d03e11d.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
