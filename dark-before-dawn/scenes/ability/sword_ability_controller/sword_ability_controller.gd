@@ -12,9 +12,9 @@ extends Node
 const BASE_RANGE: float = 70.0
 const RANGE_BONUS_PER_LEVEL: float = 0.15
 
-## 快刃：攻速 ×1.6、伤害 ×0.8
-const FAST_BLADE_SPEED: float = 1.6
-const FAST_BLADE_DAMAGE: float = 0.8
+## 快刃：攻速 ×4（间隔 ÷4）、伤害 ×0.3
+const FAST_BLADE_SPEED: float = 4.0
+const FAST_BLADE_DAMAGE: float = 0.3
 
 ## 执剑：伤害 ×1.4，判定为身前扇形（半径 / 半角）
 const GRIP_DAMAGE: float = 1.4
