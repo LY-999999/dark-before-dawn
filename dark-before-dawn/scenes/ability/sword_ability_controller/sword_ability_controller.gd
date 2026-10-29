@@ -63,6 +63,8 @@ func on_timer_timeout():
 		sword_instance.sweep_half_angle = GRIP_SECTOR_HALF_ANGLE
 
 	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
+	if foreground_layer == null:
+		return
 	foreground_layer.add_child(sword_instance)
 	sword_instance.hitbox_component.damage = get_damage()
 
@@ -89,6 +91,8 @@ func maybe_spawn_shadow(player: Node2D) -> void:
 	if player_texture != null and player_texture.texture != null:
 		shadow.body_texture = player_texture.texture
 	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
+	if foreground_layer == null:
+		return
 	foreground_layer.add_child(shadow)
 	shadow.global_position = player.global_position
 

@@ -41,7 +41,10 @@ func on_timer_timeout() -> void:
 	var spawn_position = get_landing_position(player)
 
 	var anvil_ability = anvil_ability_scene.instantiate()
-	get_tree().get_first_node_in_group('foreground_layer').add_child(anvil_ability)
+	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
+	if foreground_layer == null:
+		return
+	foreground_layer.add_child(anvil_ability)
 	anvil_ability.global_position = spawn_position
 	anvil_ability.hitbox_component.damage = damage
 	# 攻击范围越大，铁砧本身（连同爆炸判定圈）一起放大

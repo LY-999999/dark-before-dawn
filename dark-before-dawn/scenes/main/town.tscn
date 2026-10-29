@@ -110,3 +110,8 @@ shadow_filter_smooth = 14.8
 texture = ExtResource("9_gph2g")
 offset = Vector2(2.08165e-12, 2.08165e-12)
 texture_scale = 0.3
+
+[node name="Entities" type="Node2D" parent="." groups=["entities_layer"]]
+
+[node name="Foreground" type="Node2D" parent="." groups=["foreground_layer"]]
+

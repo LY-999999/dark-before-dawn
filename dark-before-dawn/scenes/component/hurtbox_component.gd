@@ -17,8 +17,12 @@ func on_area_entered(area: Area2D) -> void:
 	var hitbox_component = area as HitboxComponent
 	health_component.damage(hitbox_component.damage)
 	
+	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
+	if foreground_layer == null:
+		hit.emit()
+		return
 	var floating_text = floating_text_scene.instantiate() as Node2D
-	get_tree().get_first_node_in_group('foreground_layer').add_child(floating_text)
+	foreground_layer.add_child(floating_text)
 	
 	floating_text.global_position = global_position+ (Vector2.UP * 16)
 	
