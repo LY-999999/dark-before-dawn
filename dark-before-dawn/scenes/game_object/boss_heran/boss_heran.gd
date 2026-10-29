@@ -21,7 +21,17 @@ const JUMP_HOP_HEIGHT := 34.0
 const CHARGE_SPEED := 320.0
 const CHARGE_MAX_TIME := 1.6
 const CHARGE_HIT_RADIUS := 30.0
-const STUN_TIME := 1.1
+const STUN_TIME := 1.4
+
+## 前摇时间（跳跃小幅加长、冲撞大幅加长）
+const JUMP_WINDUP_TIME := 0.3
+const JUMP_STRETCH_TIME := 0.22
+const CHARGE_WINDUP_TIME := 0.8
+## 冲撞前最后一瞬变红
+const CHARGE_FLASH_TIME := 0.12
+const CHARGE_FLASH_TINT := Color(1.0, 0.32, 0.32, 1.0)
+## 撞墙疲惫时变灰
+const EXHAUST_TINT := Color(0.55, 0.55, 0.62, 1.0)
 
 const MINION_COUNT := 6
 const MINION_HEALTH := 20.0
@@ -170,8 +180,8 @@ func do_jump() -> void:
 	_state = State.JUMP
 
 	var prep := make_tween()
-	prep.tween_method(set_squash_amount, 0.0, 0.85, 0.16)
-	prep.tween_method(set_squash_amount, 0.85, -0.45, 0.12)
+	prep.tween_method(set_squash_amount, 0.0, 0.85, JUMP_WINDUP_TIME)
+	prep.tween_method(set_squash_amount, 0.85, -0.45, JUMP_STRETCH_TIME)
 	await prep.finished
 
 	var start := global_position
@@ -191,13 +201,19 @@ func do_jump() -> void:
 	_state = State.IDLE
 
 
-## 3) 冲撞：左右压缩蓄力 → 冲刺 → 撞墙压缩 + 短暂停顿
+## 3) 冲撞：上下压缩蓄力 → 临射前变红 → 冲刺 → 撞墙变灰疲惫
 func do_charge() -> void:
 	_state = State.CHARGE
 
+	# 前摇：上下压缩
 	var wind := make_tween()
-	wind.tween_method(set_wide_amount, 0.0, 1.0, 0.32)
+	wind.tween_method(set_wide_amount, 0.0, 1.0, CHARGE_WINDUP_TIME)
 	await wind.finished
+
+	# 蓄力最后一瞬变红
+	modulate = CHARGE_FLASH_TINT
+	await wait(CHARGE_FLASH_TIME)
+	modulate = Color.WHITE
 
 	var dir: Vector2 = (get_player_position() - global_position).normalized()
 	if dir == Vector2.ZERO:
@@ -219,8 +235,13 @@ func do_charge() -> void:
 
 	velocity = Vector2.ZERO
 	if hit_wall:
-		await squash_back(0.1, 1.3)
+		# 撞墙：压缩一下
+		_set_squash_now(Vector2(0.75, 1.25))
+		await squash_back(0.12, 1.0)
+		# 疲惫：变灰、动不了
+		modulate = EXHAUST_TINT
 		await wait(STUN_TIME)
+		modulate = Color.WHITE
 	await squash_back(0.22)
 	_state = State.IDLE
 
@@ -342,8 +363,9 @@ func set_squash_amount(amount: float) -> void:
 	_set_squash_now(Vector2(1.0 + amount * 0.35, 1.0 - amount * 0.32))
 
 
+## 冲撞前摇：上下压缩（Y 压扁、X 变宽）
 func set_wide_amount(amount: float) -> void:
-	_set_squash_now(Vector2(1.0 + amount * 0.45, 1.0 - amount * 0.25))
+	_set_squash_now(Vector2(1.0 + amount * 0.32, 1.0 - amount * 0.45))
 
 
 func _set_squash_now(squash: Vector2) -> void:

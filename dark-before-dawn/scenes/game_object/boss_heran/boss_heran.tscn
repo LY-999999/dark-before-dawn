@@ -6,4 +6,4 @@
 [node name="BossHeran" instance=ExtResource("1_basic")]
 process_mode = 3
 script = ExtResource("2_script")
-scale = Vector2(2.2, 2.2)
+scale = Vector2(3.2, 3.2)
