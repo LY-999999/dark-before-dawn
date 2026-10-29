@@ -8,5 +8,5 @@ id = "sword_grip"
 max_quantity = 1
 name = "执剑"
 description = "现在你真正把剑握在手中了。
-剑变大、伤害 +40%，只能朝身前挥砍。"
+身前扇形挥砍，剑随人走，伤害 +40%。"
 rarity = 2

@@ -7,7 +7,8 @@ extends Node
 ##
 ## 两张特殊卡会改写这套行为：
 ##   - 「快刃」（稀有）：攻速大幅提升、伤害降低
-##   - 「执剑」（罕见）：剑变巨大、伤害提升，但只能朝身前挥，鼠标只改方向
+##   - 「执剑」（罕见）：英灵剑式——剑身拉长、伤害提升，判定变成角色身前的扇形，
+##     并且挥砍期间一直跟随角色；鼠标只改朝向
 const BASE_RANGE: float = 70.0
 const RANGE_BONUS_PER_LEVEL: float = 0.15
 
@@ -15,10 +16,10 @@ const RANGE_BONUS_PER_LEVEL: float = 0.15
 const FAST_BLADE_SPEED: float = 1.6
 const FAST_BLADE_DAMAGE: float = 0.8
 
-## 执剑：剑 ×2、伤害 ×1.4，出手点固定在身前
-const GRIP_SCALE: float = 2.0
+## 执剑：伤害 ×1.4，判定为身前扇形（半径 / 半角）
 const GRIP_DAMAGE: float = 1.4
-const GRIP_FORWARD_OFFSET: float = 12.0
+const GRIP_SECTOR_RADIUS: float = 70.0
+const GRIP_SECTOR_HALF_ANGLE: float = 0.87
 
 @export var sword_ability: PackedScene
 
@@ -43,22 +44,32 @@ func on_timer_timeout():
 		return
 
 	var aim_direction := get_aim_direction(player)
-	var attack_distance := get_attack_distance(player)
 	var sword_instance = sword_ability.instantiate() as SwordAbility
+	if grip_sword:
+		# 英灵剑式：扇形判定、剑身拉长、跟随角色
+		sword_instance.spirit_sword = true
+		sword_instance.follow_target = player
+		sword_instance.sweep_angle = aim_direction.angle()
+		sword_instance.sweep_radius = GRIP_SECTOR_RADIUS
+		sword_instance.sweep_half_angle = GRIP_SECTOR_HALF_ANGLE
+
 	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
 	foreground_layer.add_child(sword_instance)
 	sword_instance.hitbox_component.damage = get_damage()
-	sword_instance.global_position = player.global_position + (aim_direction * attack_distance)
-	sword_instance.rotation = aim_direction.angle()
-	# 攻击范围越大剑越大；执剑再翻一倍（判定框跟着放大）
-	sword_instance.scale = Vector2.ONE * get_sword_scale()
 
-## 以基础射程为 1 的缩放系数：1.0 / 1.15 / 1.3 / 1.45，执剑时再 ×2
+	if grip_sword:
+		# 扇形半径与剑身都随攻击范围放大
+		sword_instance.scale = Vector2.ONE * get_range_scale()
+		sword_instance.global_position = player.global_position
+	else:
+		var attack_distance := get_attack_distance(player)
+		sword_instance.global_position = player.global_position + (aim_direction * attack_distance)
+		sword_instance.rotation = aim_direction.angle()
+		sword_instance.scale = Vector2.ONE * get_range_scale()
+
+## 以基础射程为 1 的缩放系数：1.0 / 1.15 / 1.3 / 1.45
 func get_range_scale() -> float:
 	return attack_range / BASE_RANGE
-
-func get_sword_scale() -> float:
-	return get_range_scale() * (GRIP_SCALE if grip_sword else 1.0)
 
 ## 单发伤害：基础 × 剑伤加成 × 快刃/执剑的倍率
 func get_damage() -> float:
@@ -76,11 +87,9 @@ func get_aim_direction(player: Node2D) -> Vector2:
 		return mouse_offset.normalized()
 	return AimTargeting.get_aim_direction(player)
 
-## 出手点距离：鼠标在射程内取鼠标距离（可以为 0），超出取射程；
-## 执剑之后固定在身前一小段，鼠标只决定朝向。
+## 出手点距离：鼠标在射程内取鼠标距离（可以为 0），超出取射程。
+## 执剑（英灵剑式）不走这里：剑固定在角色身上，判定是身前扇形。
 func get_attack_distance(player: Node2D) -> float:
-	if grip_sword:
-		return GRIP_FORWARD_OFFSET
 	var mouse_offset: Vector2 = player.get_global_mouse_position() - player.global_position
 	return minf(mouse_offset.length(), attack_range)
 
