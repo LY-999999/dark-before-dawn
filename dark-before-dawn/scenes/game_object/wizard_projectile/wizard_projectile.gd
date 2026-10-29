@@ -3,7 +3,7 @@ extends Area2D
 ## 法师的法球：中心深红、外圈渐亮的圆形，飞得比较慢
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 95.0
-var damage: float = 4.0
+var damage: float = 3.0
 
 var _life: float = 4.0
 var _pulse: float = 0.0

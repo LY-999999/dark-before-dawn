@@ -36,9 +36,9 @@ func select_card() -> void:
 
 ## 稀有度对应的卡片边框颜色：普通白、稀有蓝、罕见紫
 const RARITY_COLORS := {
-	AbilityUpgrade.Rarity.COMMON: Color(0.95, 0.95, 0.95),
-	AbilityUpgrade.Rarity.RARE: Color(0.30, 0.62, 1.0),
-	AbilityUpgrade.Rarity.EPIC: Color(0.72, 0.40, 1.0),
+	AbilityUpgrade.Rarity.COMMON: Color(1.0, 1.0, 1.0),
+	AbilityUpgrade.Rarity.RARE: Color(0.25, 0.72, 1.0),
+	AbilityUpgrade.Rarity.EPIC: Color(0.85, 0.42, 1.0),
 }
 
 func set_ability_upgrade(upgrade: AbilityUpgrade):
@@ -51,10 +51,10 @@ func _apply_rarity_style(rarity: int) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0, 0, 0, 0)
 	style.draw_center = false
-	style.border_width_left = 3
-	style.border_width_top = 3
-	style.border_width_right = 3
-	style.border_width_bottom = 3
+	style.border_width_left = 4
+	style.border_width_top = 4
+	style.border_width_right = 4
+	style.border_width_bottom = 4
 	style.border_color = RARITY_COLORS.get(rarity, Color.WHITE)
 	rarity_border.add_theme_stylebox_override("panel", style)
 
