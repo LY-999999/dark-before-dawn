@@ -18,6 +18,12 @@ const RARITY_WEIGHTS_BOOSTED := {
 ## 铁砧在稀有池里的权重（比飞斧更少见）
 const ANVIL_WEIGHT: int = 3
 
+## 「回复」（小血包）：出现概率随已损失血量上升
+const HEAL_NO_DROP_MISSING: float = 0.2   # 损失血量 ≤20% 时完全不出现
+const HEAL_GUARANTEE_HP: float = 0.3      # 剩余血量 ≤30% 时必定出现
+const HEAL_BASE_WEIGHT: int = 6           # 刚过门槛时的权重
+const HEAL_MAX_WEIGHT: int = 120          # 接近保底时的权重
+
 @export var experience_manager: ExperienceManager
 @export var upgrade_screen_scene: PackedScene
 
@@ -192,10 +198,91 @@ func on_upgrade_selected(upgrade: AbilityUpgrade) -> void:
 	apply_upgrade(upgrade)
 
 
+## 当前玩家血量比例（0~1）；找不到玩家时视为满血
+func get_player_health_ratio() -> float:
+	var player = get_tree().get_first_node_in_group('player')
+	if player == null:
+		return 1.0
+	var health := player.get_node_or_null('HealthComponent') as HealthComponent
+	if health == null:
+		return 1.0
+	return health.get_health_percent()
+
+
+func is_heal_in_pool() -> bool:
+	for entry in upgrade_pool.items:
+		if entry['item'] == upgrade_heal:
+			return true
+	return false
+
+
+func is_heal_maxed() -> bool:
+	if upgrade_heal.max_quantity <= 0:
+		return false
+	if not current_upgrades.has(upgrade_heal.id):
+		return false
+	return int(current_upgrades[upgrade_heal.id]['quantity']) >= upgrade_heal.max_quantity
+
+
+## 每次升级前按血量刷新「回复」的权重：
+##   损失 ≤20%      -> 完全不出现在池子里
+##   剩余 ≤30%      -> 权重拉满（再由 ensure_heal_card 保底）
+##   中间           -> 权重随损失线性上升
+func refresh_heal_weight() -> void:
+	var in_pool := is_heal_in_pool()
+
+	if is_heal_maxed():
+		if in_pool:
+			upgrade_pool.remove_item(upgrade_heal)
+		return
+
+	var missing: float = 1.0 - get_player_health_ratio()
+	var guarantee_missing: float = 1.0 - HEAL_GUARANTEE_HP
+
+	if missing <= HEAL_NO_DROP_MISSING:
+		if in_pool:
+			upgrade_pool.remove_item(upgrade_heal)
+		return
+
+	if not in_pool:
+		upgrade_pool.add_item(upgrade_heal, HEAL_BASE_WEIGHT)
+
+	var weight := HEAL_MAX_WEIGHT
+	if missing < guarantee_missing:
+		var t: float = clampf(
+			(missing - HEAL_NO_DROP_MISSING) / (guarantee_missing - HEAL_NO_DROP_MISSING),
+			0.0, 1.0
+		)
+		# 用平方曲线，前期涨得慢、接近保底时涨得快
+		weight = int(round(lerpf(float(HEAL_BASE_WEIGHT), float(HEAL_MAX_WEIGHT), t * t)))
+	upgrade_pool.set_item_weight(upgrade_heal, weight)
+
+
+## 血量 ≤30% 时保证这次升级的选项里一定有「回复」
+func ensure_heal_card(chosen: Array[AbilityUpgrade]) -> Array[AbilityUpgrade]:
+	if is_heal_maxed():
+		return chosen
+	if get_player_health_ratio() > HEAL_GUARANTEE_HP:
+		return chosen
+	for upgrade in chosen:
+		if upgrade != null and upgrade.id == upgrade_heal.id:
+			return chosen
+	if not is_heal_in_pool():
+		return chosen
+	if chosen.is_empty():
+		chosen.append(upgrade_heal)
+	else:
+		# 替换最后一张，尽量保留前面已经摇到的稀有卡
+		chosen[chosen.size() - 1] = upgrade_heal
+	return chosen
+
+
 func on_level_up(current_level: int):
+	refresh_heal_weight()
 	var upgrade_screen_instance = upgrade_screen_scene.instantiate()
 	add_child(upgrade_screen_instance)
 	var chosen_upgrades = pick_upgrades()
+	chosen_upgrades = ensure_heal_card(chosen_upgrades)
 	# 稀有度保底只作用于“下一次”升级
 	pity_pending = false
 	upgrade_screen_instance.set_ability_upgrades(chosen_upgrades as Array[AbilityUpgrade])
