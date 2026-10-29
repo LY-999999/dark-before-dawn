@@ -103,6 +103,10 @@ func start_intro() -> void:
 	var player := get_tree().get_first_node_in_group('player') as Node2D
 	var camera := get_camera()
 	if camera != null and player != null:
+		# 限制镜头不要越出竞技场，避免看到地图外的空白
+		var arena_rect := get_arena_rect()
+		if arena_rect.size != Vector2.ZERO:
+			camera.set_arena_limits(arena_rect)
 		camera.focus_on(player, INTRO_ZOOM)
 
 	# 1) 吼叫：屏幕中心正上方扩散波纹
@@ -127,6 +131,7 @@ func start_intro() -> void:
 	await wait(0.5)
 	if camera != null:
 		camera.release_focus()
+		camera.clear_arena_limits()
 	get_tree().paused = false
 	_state = State.IDLE
 	run_loop()
@@ -215,6 +220,9 @@ func do_charge() -> void:
 	await wait(CHARGE_FLASH_TIME)
 	modulate = Color.WHITE
 
+	# 冲出去时恢复成正常贴图（冲刺途中不拉伸）
+	_set_squash_now(Vector2.ONE)
+
 	var dir: Vector2 = (get_player_position() - global_position).normalized()
 	if dir == Vector2.ZERO:
 		dir = Vector2.RIGHT
@@ -235,14 +243,14 @@ func do_charge() -> void:
 
 	velocity = Vector2.ZERO
 	if hit_wall:
-		# 撞墙：压缩一下
-		_set_squash_now(Vector2(0.75, 1.25))
-		await squash_back(0.12, 1.0)
+		# 撞墙：左右压缩做碰撞动画，回弹后恢复
+		var impact := Vector2(0.66, 1.3)
+		_set_squash_now(impact)
+		await squash_from(impact, 0.14)
 		# 疲惫：变灰、动不了
 		modulate = EXHAUST_TINT
 		await wait(STUN_TIME)
 		modulate = Color.WHITE
-	await squash_back(0.22)
 	_state = State.IDLE
 
 
@@ -373,6 +381,13 @@ func _set_squash_now(squash: Vector2) -> void:
 	apply_visual_scale()
 
 
+## 从某个形变弹性恢复到正常体型
+func squash_from(from: Vector2, time: float) -> void:
+	var tween := make_tween()
+	tween.tween_method(func(s: Vector2) -> void: _set_squash_now(s), from, Vector2.ONE, time) \
+		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	await tween.finished
+
 func squash_back(time: float, amount: float = 1.0) -> void:
 	var tween := make_tween()
 	tween.tween_method(set_squash_amount, amount, 0.0, time) \
@@ -428,6 +443,19 @@ func get_player_position() -> Vector2:
 
 func get_arena_center() -> Vector2:
 	return get_player_position()
+
+
+## 竞技场的世界坐标范围（用 TileMap 的已用区域算出来）
+func get_arena_rect() -> Rect2:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return Rect2()
+	var tilemap := scene.find_child('TileMap', true, false) as TileMap
+	if tilemap == null or tilemap.tile_set == null:
+		return Rect2()
+	var used := tilemap.get_used_rect()
+	var cell := Vector2(tilemap.tile_set.tile_size)
+	return Rect2(Vector2(used.position) * cell, Vector2(used.size) * cell)
 
 
 func get_camera() -> Camera2D:
