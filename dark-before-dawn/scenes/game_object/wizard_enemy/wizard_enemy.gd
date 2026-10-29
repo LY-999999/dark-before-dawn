@@ -9,7 +9,7 @@ const APPROACH_DISTANCE := 165.0
 const SHOOT_RANGE := 260.0
 const SHOOT_INTERVAL := 1.8
 const PROJECTILE_SPEED := 95.0
-const PROJECTILE_DAMAGE := 3.0
+const PROJECTILE_DAMAGE := 1.5
 const PROJECTILE_SCENE := preload('res://scenes/game_object/wizard_projectile/wizard_projectile.tscn')
 
 @onready var visuals = $Visuals
