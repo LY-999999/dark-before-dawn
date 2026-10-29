@@ -11,6 +11,7 @@ var health_component: HealthComponent
 
 var _timer: Timer
 var _floating_text_scene := preload('res://scenes/ui/floating_text.tscn')
+const BLEED_BURST_SCENE := preload('res://scenes/effects/bleed_burst/bleed_burst.tscn')
 
 
 func _ready() -> void:
@@ -42,9 +43,23 @@ func on_tick() -> void:
 
 	ticks_left -= 1
 	health_component.damage(damage_per_tick)
+	spawn_bleed_burst()
 	spawn_floating_text()
 	if ticks_left <= 0:
 		queue_free()
+
+
+## 每跳一次在敌人身上散落一小撮红色粒子
+func spawn_bleed_burst() -> void:
+	var parent := get_parent() as Node2D
+	if parent == null:
+		return
+	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
+	if foreground_layer == null:
+		return
+	var burst = BLEED_BURST_SCENE.instantiate()
+	foreground_layer.add_child(burst)
+	burst.global_position = parent.global_position + Vector2(0, -4)
 
 
 func spawn_floating_text() -> void:
