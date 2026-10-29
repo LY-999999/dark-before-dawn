@@ -8,5 +8,5 @@ id = "shadow"
 max_quantity = 1
 name = "影子"
 description = "我的阴影
-攻击时 25% 概率留下影子追敌，造成 35% 伤害。"
+攻击时 35% 概率留下影子追敌，造成 45% 伤害。"
 rarity = 1

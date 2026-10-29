@@ -105,7 +105,7 @@ func compute_damage(upgrades: Dictionary) -> float:
 	var sword_bonus := get_quantity(upgrades, 'sword_damage') * SWORD_DAMAGE_PER_LEVEL
 	var axe_bonus := get_quantity(upgrades, 'axe_damage') * AXE_DAMAGE_PER_LEVEL
 	var multiplier := 1.0 + (sword_bonus + axe_bonus) * DAMAGE_INHERIT
-	return snappedf(BASE_DAMAGE * multiplier * GameEvents.get_stats_multiplier(upgrades), DAMAGE_STEP)
+	return snappedf(BASE_DAMAGE * multiplier * GameEvents.get_stats_multiplier(upgrades) * GameEvents.damage_multiplier, DAMAGE_STEP)
 
 func get_quantity(upgrades: Dictionary, upgrade_id: String) -> int:
 	if not upgrades.has(upgrade_id):

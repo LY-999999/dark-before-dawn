@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_qow02")
 id = "sword_damage"
-max_quantity = 0
+max_quantity = 10
 name = "剑击伤害"
 description = "剑击伤害提升 15%。"

@@ -8,5 +8,5 @@ id = "fast_blade"
 max_quantity = 1
 name = "快刃"
 description = "?!快快!?
-攻速 +200%，伤害 -60%。"
+攻速 +200%，伤害 -50%。"
 rarity = 1

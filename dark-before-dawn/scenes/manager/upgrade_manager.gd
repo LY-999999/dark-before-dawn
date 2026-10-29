@@ -15,6 +15,17 @@ const RARITY_WEIGHTS_BOOSTED := {
 	AbilityUpgrade.Rarity.EPIC: 25,
 }
 
+## 后期（5 分钟后）稀有度倾斜，让构筑成型
+const RARITY_WEIGHTS_LATE := {
+	AbilityUpgrade.Rarity.COMMON: 55,
+	AbilityUpgrade.Rarity.RARE: 35,
+	AbilityUpgrade.Rarity.EPIC: 10,
+}
+const LATE_GAME_TIME: float = 300.0
+
+## 每局可以重掷几次升级选项
+const REROLL_COUNT: int = 3
+
 ## 铁砧在稀有池里的权重（比飞斧更少见）
 const ANVIL_WEIGHT: int = 3
 
@@ -31,6 +42,9 @@ var current_upgrades = {}
 var upgrade_pool: WeightedTable = WeightedTable.new()
 ## 下一次升级是否享受“击败精英/Boss”的稀有度加成
 var pity_pending: bool = false
+## 本局剩余的重掷次数
+var rerolls_left: int = REROLL_COUNT
+var _current_screen: Node = null
 
 var upgrade_anvil = preload('res://resources/upgrades/anvil.tres')
 var upgrade_axe = preload('res://resources/upgrades/axe.tres')
@@ -49,6 +63,8 @@ var upgrade_protein = preload('res://resources/upgrades/protein.tres')
 var upgrade_nine_dragons = preload('res://resources/upgrades/nine_dragons.tres')
 var upgrade_blood_orange = preload('res://resources/upgrades/blood_orange.tres')
 var upgrade_drink_me = preload('res://resources/upgrades/drink_me.tres')
+var upgrade_echo = preload('res://resources/upgrades/echo.tres')
+var upgrade_sacrifice = preload('res://resources/upgrades/sacrifice.tres')
 
 func _ready():
 	upgrade_pool.add_item(upgrade_axe, 10)
@@ -67,6 +83,8 @@ func _ready():
 	upgrade_pool.add_item(upgrade_nine_dragons, 10)
 	upgrade_pool.add_item(upgrade_blood_orange, 8)
 	upgrade_pool.add_item(upgrade_drink_me, 8)
+	upgrade_pool.add_item(upgrade_echo, 10)
+	upgrade_pool.add_item(upgrade_sacrifice, 10)
 	
 	experience_manager.level_up.connect(on_level_up)
 	GameEvents.elite_defeated.connect(on_high_value_enemy_defeated)
@@ -100,12 +118,27 @@ func update_upgrade_pool(chosen_upgrade: AbilityUpgrade) -> void:
 		upgrade_pool.add_item(upgrade_axe_damage, 10)
 	
 	
+## 5 分钟之后提高稀有/罕见权重，让后期构筑成型
+func get_rarity_weights() -> Dictionary:
+	var manager := get_arena_time_manager() as ArenaTimeManager
+	if manager != null and manager.get_time_elapsed() >= LATE_GAME_TIME:
+		return RARITY_WEIGHTS_LATE
+	return RARITY_WEIGHTS
+
+
+func get_arena_time_manager() -> Node:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return null
+	return scene.find_child('ArenaTimeManager', true, false)
+
+
 ## 抽 2 张卡：先按稀有度权重摇出等级，再在该稀有度里按单项权重抽一张。
 ## pity_pending 时（击败精英/Boss 后）：权重上移，且第一张必定是稀有或罕见；
 ## 如果稀有以上都已经拿完，就退回普通卡。
 func pick_upgrades() -> Array[AbilityUpgrade]:
 	var chosen_upgrades: Array[AbilityUpgrade] = []
-	var weights: Dictionary = RARITY_WEIGHTS_BOOSTED if pity_pending else RARITY_WEIGHTS
+	var weights: Dictionary = RARITY_WEIGHTS_BOOSTED if pity_pending else get_rarity_weights()
 
 	for i in 2:
 		if chosen_upgrades.size() >= upgrade_pool.items.size():
@@ -287,11 +320,26 @@ func ensure_heal_card(chosen: Array[AbilityUpgrade]) -> Array[AbilityUpgrade]:
 
 func on_level_up(current_level: int):
 	refresh_heal_weight()
-	var upgrade_screen_instance = upgrade_screen_scene.instantiate()
-	add_child(upgrade_screen_instance)
+	_current_screen = upgrade_screen_scene.instantiate()
+	add_child(_current_screen)
 	var chosen_upgrades = pick_upgrades()
 	chosen_upgrades = ensure_heal_card(chosen_upgrades)
 	# 稀有度保底只作用于“下一次”升级
 	pity_pending = false
-	upgrade_screen_instance.set_ability_upgrades(chosen_upgrades as Array[AbilityUpgrade])
-	upgrade_screen_instance.upgrade_selected.connect(on_upgrade_selected)
+	_current_screen.reroll_requested.connect(on_reroll_requested)
+	_current_screen.set_rerolls_left(rerolls_left)
+	_current_screen.set_ability_upgrades(chosen_upgrades as Array[AbilityUpgrade])
+	_current_screen.upgrade_selected.connect(on_upgrade_selected)
+
+
+## 重掷：消耗一次机会，重新抽一组卡
+func on_reroll_requested() -> void:
+	if rerolls_left <= 0:
+		return
+	if _current_screen == null or not is_instance_valid(_current_screen):
+		return
+	rerolls_left -= 1
+	var chosen_upgrades = pick_upgrades()
+	chosen_upgrades = ensure_heal_card(chosen_upgrades)
+	_current_screen.set_ability_upgrades(chosen_upgrades as Array[AbilityUpgrade])
+	_current_screen.set_rerolls_left(rerolls_left)

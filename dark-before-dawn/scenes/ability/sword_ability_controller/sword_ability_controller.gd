@@ -14,7 +14,7 @@ const RANGE_BONUS_PER_LEVEL: float = 0.15
 
 ## 快刃：攻速 ×3（间隔 ÷3）、伤害 ×0.4
 const FAST_BLADE_SPEED: float = 3.0
-const FAST_BLADE_DAMAGE: float = 0.4
+const FAST_BLADE_DAMAGE: float = 0.5
 
 ## 攻速软上限：再快也至少 0.2 秒一刀
 const MIN_WAIT_TIME: float = 0.2
@@ -25,9 +25,13 @@ const GRIP_SECTOR_RADIUS: float = 70.0
 const GRIP_SECTOR_HALF_ANGLE: float = 0.87
 
 ## 「影子」：每次挥剑有概率在原地留下影子，冲向最近的敌人补一刀
-const SHADOW_CHANCE: float = 0.25
-const SHADOW_DAMAGE_RATIO: float = 0.35
+const SHADOW_CHANCE: float = 0.35
+const SHADOW_DAMAGE_RATIO: float = 0.45
 const SHADOW_SCENE := preload('res://scenes/ability/shadow_strike/shadow_strike.tscn')
+
+## 「回响」：每次挥剑额外补一记 60% 伤害的剑影
+const ECHO_DELAY: float = 0.12
+const ECHO_DAMAGE_RATIO: float = 0.6
 
 @export var sword_ability: PackedScene
 
@@ -41,6 +45,7 @@ var attack_range: float = BASE_RANGE
 var fast_blade: bool = false
 var grip_sword: bool = false
 var has_shadow: bool = false
+var has_echo: bool = false
 
 func _ready():
 	base_wait_time = timer.wait_time
@@ -56,6 +61,7 @@ func on_timer_timeout():
 		return
 
 	var aim_direction := get_aim_direction(player)
+	var attack_distance := get_attack_distance(player)
 	var sword_instance = sword_ability.instantiate() as SwordAbility
 	if grip_sword:
 		# 英灵剑式：扇形判定、剑身拉长、跟随角色
@@ -76,13 +82,30 @@ func on_timer_timeout():
 		sword_instance.scale = Vector2.ONE * get_range_scale()
 		sword_instance.global_position = player.global_position
 	else:
-		var attack_distance := get_attack_distance(player)
 		sword_instance.global_position = player.global_position + (aim_direction * attack_distance)
 		sword_instance.rotation = aim_direction.angle()
 		sword_instance.scale = Vector2.ONE * get_range_scale()
 
 	if has_shadow:
 		maybe_spawn_shadow(player)
+	if has_echo:
+		spawn_echo(player, aim_direction, attack_distance)
+
+## 「回响」：延迟一小段后在同一位置补一记 60% 伤害的剑影
+func spawn_echo(player: Node2D, direction: Vector2, distance: float) -> void:
+	await get_tree().create_timer(ECHO_DELAY).timeout
+	if not is_inside_tree():
+		return
+	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
+	if foreground_layer == null:
+		return
+	var echo = sword_ability.instantiate() as SwordAbility
+	foreground_layer.add_child(echo)
+	echo.hitbox_component.damage = get_damage() * ECHO_DAMAGE_RATIO
+	echo.global_position = player.global_position + direction * distance
+	echo.rotation = direction.angle()
+	echo.scale = Vector2.ONE * get_range_scale()
+
 
 ## 每次挥剑按概率在角色位置留下一个影子，冲向最近的敌人补一刀
 func maybe_spawn_shadow(player: Node2D) -> void:
@@ -105,7 +128,7 @@ func get_range_scale() -> float:
 
 ## 单发伤害：基础 × 剑伤加成 × 快刃/执剑的倍率
 func get_damage() -> float:
-	var damage: float = base_damage * additional_damage_percent * GameEvents.all_stats_multiplier
+	var damage: float = base_damage * additional_damage_percent * GameEvents.all_stats_multiplier * GameEvents.damage_multiplier
 	if fast_blade:
 		damage *= FAST_BLADE_DAMAGE
 	if grip_sword:
@@ -160,3 +183,5 @@ func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Diction
 			grip_sword = get_quantity(current_upgrades, 'sword_grip') > 0
 		'shadow':
 			has_shadow = get_quantity(current_upgrades, 'shadow') > 0
+		'echo':
+			has_echo = get_quantity(current_upgrades, 'echo') > 0

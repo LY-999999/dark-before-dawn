@@ -25,6 +25,9 @@ const NINE_DRAGONS_BONUS: float = 0.15
 const BLOOD_ORANGE_HP: float = 0.12
 ## 「drink me!」：体型缩放
 const DRINK_ME_SCALE: float = 0.85
+## 「献祭」：最大生命 -20%，全部伤害 +40%
+const SACRIFICE_HP_LOSS: float = 0.8
+const SACRIFICE_DAMAGE: float = 1.4
 
 var base_speed = 0
 var base_max_health: float = 0.0
@@ -138,11 +141,17 @@ func apply_stat_upgrades(current_upgrades: Dictionary) -> void:
 	var all_mult := get_all_stats_multiplier(current_upgrades)
 	GameEvents.all_stats_multiplier = all_mult
 
-	# --- 生命上限：基础值 × (1 + 12% × 血橙层数) × 全属性倍率 ---
+	# 「献祭」：最大生命 -20%，全部伤害 +40%
+	var sacrificed: bool = current_upgrades.has('sacrifice') \
+		and int(current_upgrades['sacrifice']['quantity']) > 0
+	GameEvents.damage_multiplier = SACRIFICE_DAMAGE if sacrificed else 1.0
+	var sacrifice_hp: float = SACRIFICE_HP_LOSS if sacrificed else 1.0
+
+	# --- 生命上限：基础值 × (1 + 12% × 血橙层数) × 全属性倍率 × 献祭 ---
 	var orange_level := 0
 	if current_upgrades.has('blood_orange'):
 		orange_level = int(current_upgrades['blood_orange']['quantity'])
-	var new_max: float = base_max_health * (1.0 + BLOOD_ORANGE_HP * orange_level) * all_mult
+	var new_max: float = base_max_health * (1.0 + BLOOD_ORANGE_HP * orange_level) * all_mult * sacrifice_hp
 	var old_max: float = health_component.max_health
 	if not is_equal_approx(new_max, old_max):
 		health_component.max_health = new_max
