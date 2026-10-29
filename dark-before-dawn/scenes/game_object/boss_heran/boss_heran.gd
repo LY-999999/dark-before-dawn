@@ -5,7 +5,7 @@ extends CharacterBody2D
 ##   之后循环四种行为：跟随 / 跳跃 / 冲撞 / 吼叫召唤
 enum State { INTRO, IDLE, CHASE, JUMP, CHARGE, ROAR, DEAD }
 
-const MAX_HEALTH := 750.0
+const MAX_HEALTH := 800.0
 const MOVE_SPEED := 34.0
 
 ## 行为权重：跟随 35 / 跳跃 30 / 冲撞 25 / 吼叫 10
@@ -42,6 +42,7 @@ const INTRO_FALL_HEIGHT := 340.0
 const SOUND_WAVE_SCENE := preload('res://scenes/effects/sound_wave/sound_wave.tscn')
 const VIAL_SCENE := preload('res://scenes/game_object/experience_vial/experience_vial.tscn')
 const MINION_SCENE := preload('res://scenes/game_object/basic_enemy/basic_enemy.tscn')
+const MINION_WIZARD_SCENE := preload('res://scenes/game_object/wizard_enemy/wizard_enemy.tscn')
 
 @onready var visuals: Node2D = $Visuals
 @onready var velocity_component: VelocityComponent = $VelocityComponent
@@ -341,6 +342,7 @@ func summon_minions() -> void:
 	var entities = get_tree().get_first_node_in_group('entities_layer')
 	if entities == null:
 		return
+	var spawned: Array = []
 	for i in MINION_COUNT:
 		var minion = MINION_SCENE.instantiate()
 		entities.add_child(minion)
@@ -353,6 +355,47 @@ func summon_minions() -> void:
 		var texture := minion.get_node_or_null('Visuals/Texture') as Sprite2D
 		if texture != null:
 			texture.modulate = Color(0.78, 0.66, 1.0)
+		spawned.append(minion)
+
+	# 把离玩家最远的那只换成法师
+	replace_farthest_minion_with_wizard(spawned)
+
+
+## 召唤出来的小怪里，离玩家最远的一只变成法师
+func replace_farthest_minion_with_wizard(minions: Array) -> void:
+	var player := get_tree().get_first_node_in_group('player') as Node2D
+	if player == null or minions.is_empty():
+		return
+
+	var farthest: Node2D = null
+	var best_distance: float = -1.0
+	for node in minions:
+		var minion := node as Node2D
+		if minion == null or not is_instance_valid(minion):
+			continue
+		var distance: float = player.global_position.distance_squared_to(minion.global_position)
+		if distance > best_distance:
+			best_distance = distance
+			farthest = minion
+	if farthest == null:
+		return
+
+	var spawn_position: Vector2 = farthest.global_position
+	farthest.queue_free()
+
+	var entities = get_tree().get_first_node_in_group('entities_layer')
+	if entities == null:
+		return
+	var wizard = MINION_WIZARD_SCENE.instantiate()
+	entities.add_child(wizard)
+	wizard.global_position = spawn_position
+	var health := wizard.get_node_or_null('HealthComponent') as HealthComponent
+	if health != null:
+		health.max_health = MINION_HEALTH
+		health.current_health = MINION_HEALTH
+	var texture := wizard.get_node_or_null('Visuals/Texture') as Sprite2D
+	if texture != null:
+		texture.modulate = Color(0.78, 0.66, 1.0)
 
 
 # --- 工具 ----------------------------------------------------------------
