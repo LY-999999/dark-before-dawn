@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AbilityUpgrade" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/upgrades/ability_upgrade.gd" id="1_grip"]
+
+[resource]
+script = ExtResource("1_grip")
+id = "sword_grip"
+max_quantity = 1
+name = "执剑"
+description = "现在你真正把剑握在手中了。
+剑变大、伤害 +40%，只能朝身前挥砍。"
+rarity = 2
