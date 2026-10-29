@@ -4,6 +4,10 @@ const SPAWN_RADIUS: int = 150
 const ELITE_HEALTH_MULTIPLIER := 5.0
 const ELITE_SCALE := Vector2(1.35, 1.35)
 
+## 敌人血量随难度（每 5 秒 +1）成长：前期慢、后期快，跟上玩家的强化速度
+const HEALTH_GROWTH_LINEAR := 0.045
+const HEALTH_GROWTH_QUAD := 0.00055
+
 signal elite_spawned(minute: int, elite: Node2D)
 signal boss_spawned(boss: Node2D)
 signal boss_reveal_requested(localization_key: String)
@@ -119,7 +123,7 @@ func spawn_boss() -> Node2D:
 		if arena_time_manager != null:
 			arena_time_manager.complete_arena()
 		return null
-	var boss = spawn_enemy(boss_scene)
+	var boss = spawn_enemy(boss_scene, false)
 	if boss == null:
 		if arena_time_manager != null:
 			arena_time_manager.complete_arena()
@@ -137,7 +141,7 @@ func on_boss_defeated() -> void:
 	GameEvents.emit_boss_defeated()
 	arena_time_manager.complete_arena()
 
-func spawn_enemy(enemy_scene: PackedScene) -> Node2D:
+func spawn_enemy(enemy_scene: PackedScene, scale_health: bool = true) -> Node2D:
 	if enemy_scene == null:
 		return null
 	var entities_layer = get_tree().get_first_node_in_group('entities_layer') as Node2D
@@ -145,6 +149,29 @@ func spawn_enemy(enemy_scene: PackedScene) -> Node2D:
 		return null
 	var enemy = enemy_scene.instantiate() as Node2D
 	entities_layer.add_child(enemy)
+	if scale_health:
+		apply_health_scaling(enemy)
 	enemy.global_position = get_spawn_position()
 	return enemy
+
+
+## 当前难度下敌人的血量倍率
+func get_health_multiplier() -> float:
+	if arena_time_manager == null:
+		return 1.0
+	var difficulty := float(arena_time_manager.arena_difficulty)
+	return 1.0 + HEALTH_GROWTH_LINEAR * difficulty + HEALTH_GROWTH_QUAD * difficulty * difficulty
+
+
+## 按难度抬高敌人血量（Boss 与精英各有自己的倍率，不在这里处理）
+func apply_health_scaling(enemy: Node2D) -> void:
+	var health_component := enemy.get_node_or_null('HealthComponent') as HealthComponent
+	if health_component == null:
+		return
+	var multiplier := get_health_multiplier()
+	if multiplier <= 1.0:
+		return
+	health_component.max_health *= multiplier
+	health_component.current_health = health_component.max_health
+
 		
