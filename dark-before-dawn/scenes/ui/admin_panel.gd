@@ -226,7 +226,9 @@ func _spawn(kind: String) -> void:
 			"elite":
 				manager.spawn_elite(1)
 			"boss":
+				GameEvents.skip_boss_intro = true
 				manager.spawn_boss()
+				GameEvents.skip_boss_intro = false
 	_refresh()
 
 

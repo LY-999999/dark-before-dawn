@@ -8,7 +8,10 @@ signal elite_defeated
 ## Boss 被击败（同样给下一次升级提升稀有度）
 signal boss_defeated
 
-### 「蛋白粉 / 九龙之力」的全属性倍率（由玩家在拿到卡时更新）
+### 管理员模式手动刷 Boss 时跳过入场演出
+var skip_boss_intro: bool = false
+
+## 「蛋白粉 / 九龙之力」的全属性倍率（由玩家在拿到卡时更新）
 var all_stats_multiplier: float = 1.0
 
 # 「流血了」：玩家拿到后命中会附加持续伤害
