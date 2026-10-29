@@ -48,6 +48,9 @@ func _ready():
 	GameEvents.ability_upgrade_added.connect(on_ability_upgrade_added)
 
 func on_timer_timeout():
+	# 城镇等安全区里不进行攻击
+	if get_tree().get_first_node_in_group('safe_zone') != null:
+		return
 	var player = get_tree().get_first_node_in_group('player') as Node2D
 	if player == null:
 		return

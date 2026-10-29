@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://bbip7lifmvd43" path="res://scenes/game_object/doors/arena_door/arena_door.tscn" id="7_paw6r"]
 [ext_resource type="Texture2D" uid="uid://0qt0yfdx603i" path="res://assets/effects/light.png" id="9_gph2g"]
 
-[node name="Town" type="Node2D"]
+[node name="Town" type="Node2D" groups=["safe_zone"]]
 modulate = Color(0, 0.213536, 0.432905, 1)
 y_sort_enabled = true
 position = Vector2(7, 2)
