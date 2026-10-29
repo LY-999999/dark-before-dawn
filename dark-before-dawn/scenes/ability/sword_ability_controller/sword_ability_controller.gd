@@ -12,14 +12,22 @@ extends Node
 const BASE_RANGE: float = 70.0
 const RANGE_BONUS_PER_LEVEL: float = 0.15
 
-## 快刃：攻速 ×4（间隔 ÷4）、伤害 ×0.3
-const FAST_BLADE_SPEED: float = 4.0
-const FAST_BLADE_DAMAGE: float = 0.3
+## 快刃：攻速 ×3（间隔 ÷3）、伤害 ×0.4
+const FAST_BLADE_SPEED: float = 3.0
+const FAST_BLADE_DAMAGE: float = 0.4
+
+## 攻速软上限：再快也至少 0.2 秒一刀
+const MIN_WAIT_TIME: float = 0.2
 
 ## 执剑：伤害 ×1.4，判定为身前扇形（半径 / 半角）
 const GRIP_DAMAGE: float = 1.4
 const GRIP_SECTOR_RADIUS: float = 70.0
 const GRIP_SECTOR_HALF_ANGLE: float = 0.87
+
+## 「影子」：每次挥剑有概率在原地留下影子，冲向最近的敌人补一刀
+const SHADOW_CHANCE: float = 0.25
+const SHADOW_DAMAGE_RATIO: float = 0.35
+const SHADOW_SCENE := preload('res://scenes/ability/shadow_strike/shadow_strike.tscn')
 
 @export var sword_ability: PackedScene
 
@@ -32,6 +40,7 @@ var attack_range: float = BASE_RANGE
 
 var fast_blade: bool = false
 var grip_sword: bool = false
+var has_shadow: bool = false
 
 func _ready():
 	base_wait_time = timer.wait_time
@@ -67,6 +76,22 @@ func on_timer_timeout():
 		sword_instance.rotation = aim_direction.angle()
 		sword_instance.scale = Vector2.ONE * get_range_scale()
 
+	if has_shadow:
+		maybe_spawn_shadow(player)
+
+## 每次挥剑按概率在角色位置留下一个影子，冲向最近的敌人补一刀
+func maybe_spawn_shadow(player: Node2D) -> void:
+	if randf() > SHADOW_CHANCE:
+		return
+	var shadow = SHADOW_SCENE.instantiate()
+	shadow.damage = get_damage() * SHADOW_DAMAGE_RATIO
+	var player_texture = player.get_node_or_null('Visuals/PlayerTexture')
+	if player_texture != null and player_texture.texture != null:
+		shadow.body_texture = player_texture.texture
+	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
+	foreground_layer.add_child(shadow)
+	shadow.global_position = player.global_position
+
 ## 以基础射程为 1 的缩放系数：1.0 / 1.15 / 1.3 / 1.45
 func get_range_scale() -> float:
 	return attack_range / BASE_RANGE
@@ -101,6 +126,7 @@ func update_wait_time(current_upgrades: Dictionary) -> void:
 	var wait: float = base_wait_time * (1 - rate_level * .1)
 	if fast_blade:
 		wait /= FAST_BLADE_SPEED
+	wait = maxf(wait, MIN_WAIT_TIME)
 	timer.wait_time = wait
 	timer.start()
 
@@ -122,3 +148,5 @@ func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Diction
 			update_wait_time(current_upgrades)
 		'sword_grip':
 			grip_sword = get_quantity(current_upgrades, 'sword_grip') > 0
+		'shadow':
+			has_shadow = get_quantity(current_upgrades, 'shadow') > 0

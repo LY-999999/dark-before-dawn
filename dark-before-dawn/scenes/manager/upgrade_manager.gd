@@ -35,6 +35,7 @@ var upgrade_sword_range = preload('res://resources/upgrades/sword_range.tres')
 var upgrade_player_speed = preload('res://resources/upgrades/player_speed.tres')
 var upgrade_fast_blade = preload('res://resources/upgrades/fast_blade.tres')
 var upgrade_sword_grip = preload('res://resources/upgrades/sword_grip.tres')
+var upgrade_shadow = preload('res://resources/upgrades/shadow.tres')
 var upgrade_epic_a = preload('res://resources/upgrades/epic_placeholder_a.tres')
 var upgrade_epic_b = preload('res://resources/upgrades/epic_placeholder_b.tres')
 
@@ -47,6 +48,7 @@ func _ready():
 	upgrade_pool.add_item(upgrade_player_speed, 5)
 	upgrade_pool.add_item(upgrade_fast_blade, 10)
 	upgrade_pool.add_item(upgrade_sword_grip, 10)
+	upgrade_pool.add_item(upgrade_shadow, 10)
 	upgrade_pool.add_item(upgrade_epic_a, 10)
 	upgrade_pool.add_item(upgrade_epic_b, 10)
 	
