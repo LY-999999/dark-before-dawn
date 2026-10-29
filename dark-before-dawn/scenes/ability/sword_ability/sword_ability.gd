@@ -21,14 +21,30 @@ var sweep_angle: float = 0.0
 var sweep_radius: float = 70.0
 var sweep_half_angle: float = 0.87
 
+var _age: float = 0.0
+
 func _ready() -> void:
 	if spirit_sword:
 		_setup_spirit_sword()
 
-## 挥砍期间跟着角色走
-func _process(_delta: float) -> void:
-	if spirit_sword and is_instance_valid(follow_target):
+## 挥砍期间：剑挂在角色身上、朝向实时跟着鼠标、剑刃在扇形里扫过
+func _process(delta: float) -> void:
+	if not spirit_sword:
+		return
+
+	_age += delta
+
+	if is_instance_valid(follow_target):
 		global_position = follow_target.global_position
+		var mouse_dir: Vector2 = follow_target.get_global_mouse_position() - global_position
+		if mouse_dir.length_squared() > 1.0:
+			rotation = mouse_dir.angle()
+
+	# 横扫：朝右时从上往下扫，朝左时也一样从上往下（挥砍方向镜像）
+	var progress: float = clampf(_age / SPIRIT_SWEEP_TIME, 0.0, 1.0)
+	var eased: float = smoothstep(0.0, 1.0, progress)
+	var sweep_sign: float = 1.0 if cos(rotation) >= 0.0 else -1.0
+	texture.rotation = PI * 0.5 + sweep_sign * lerpf(-sweep_half_angle, sweep_half_angle, eased)
 
 func _setup_spirit_sword() -> void:
 	# 不再用原来的旋转/缩放动画，改由脚本控制
@@ -36,6 +52,7 @@ func _setup_spirit_sword() -> void:
 		animation_player.stop()
 		animation_player.queue_free()
 
+	_age = 0.0
 	rotation = sweep_angle
 	if is_instance_valid(follow_target):
 		global_position = follow_target.global_position
@@ -44,19 +61,16 @@ func _setup_spirit_sword() -> void:
 	var half_height: float = texture.texture.get_height() * 0.5
 	texture.scale = SPIRIT_BLADE_SCALE
 	texture.offset = Vector2(0, -half_height)
-	texture.rotation = PI * 0.5 - sweep_half_angle
+	# 起始边：朝右从上方那侧起手，朝左从上方那侧起手（镜像）
+	var sweep_sign: float = 1.0 if cos(rotation) >= 0.0 else -1.0
+	texture.rotation = PI * 0.5 - sweep_sign * sweep_half_angle
 
-	# 扇形判定框
+	# 扇形判定框（跟着节点一起转，所以扇形始终朝着鼠标）
 	var sector := ConvexPolygonShape2D.new()
 	sector.points = build_sector_points()
 	collision.position = Vector2.ZERO
 	collision.shape = sector
 	collision.disabled = false
-
-	# 剑刃从扇形一侧扫到另一侧
-	var tween := create_tween()
-	tween.tween_property(texture, "rotation", PI * 0.5 + sweep_half_angle, SPIRIT_SWEEP_TIME) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	await get_tree().create_timer(SPIRIT_SWEEP_TIME + 0.05).timeout
 	queue_free()
