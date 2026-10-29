@@ -45,6 +45,10 @@ var upgrade_shadow = preload('res://resources/upgrades/shadow.tres')
 var upgrade_heal = preload('res://resources/upgrades/heal.tres')
 var upgrade_dart = preload('res://resources/upgrades/dart.tres')
 var upgrade_bleed = preload('res://resources/upgrades/bleed.tres')
+var upgrade_protein = preload('res://resources/upgrades/protein.tres')
+var upgrade_nine_dragons = preload('res://resources/upgrades/nine_dragons.tres')
+var upgrade_blood_orange = preload('res://resources/upgrades/blood_orange.tres')
+var upgrade_drink_me = preload('res://resources/upgrades/drink_me.tres')
 
 func _ready():
 	upgrade_pool.add_item(upgrade_axe, 10)
@@ -59,6 +63,10 @@ func _ready():
 	upgrade_pool.add_item(upgrade_heal, 8)
 	upgrade_pool.add_item(upgrade_dart, 10)
 	upgrade_pool.add_item(upgrade_bleed, 10)
+	upgrade_pool.add_item(upgrade_protein, 10)
+	upgrade_pool.add_item(upgrade_nine_dragons, 10)
+	upgrade_pool.add_item(upgrade_blood_orange, 8)
+	upgrade_pool.add_item(upgrade_drink_me, 8)
 	
 	experience_manager.level_up.connect(on_level_up)
 	GameEvents.elite_defeated.connect(on_high_value_enemy_defeated)

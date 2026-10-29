@@ -8,7 +8,10 @@ signal elite_defeated
 ## Boss 被击败（同样给下一次升级提升稀有度）
 signal boss_defeated
 
-## 「流血了」：玩家拿到后命中会附加持续伤害
+### 「蛋白粉 / 九龙之力」的全属性倍率（由玩家在拿到卡时更新）
+var all_stats_multiplier: float = 1.0
+
+# 「流血了」：玩家拿到后命中会附加持续伤害
 var bleed_enabled: bool = false
 ## 每跳伤害 = 本次命中伤害 × 该比例
 var bleed_ratio: float = 0.15
@@ -31,3 +34,12 @@ func emit_elite_defeated() -> void:
 
 func emit_boss_defeated() -> void:
 	boss_defeated.emit()
+
+## 根据当前升级计算「全属性」倍率（蛋白粉 +5% / 九龙之力 +15%，乘算）
+func get_stats_multiplier(current_upgrades: Dictionary) -> float:
+	var mult := 1.0
+	if current_upgrades.has('protein'):
+		mult *= pow(1.05, int(current_upgrades['protein']['quantity']))
+	if current_upgrades.has('nine_dragons'):
+		mult *= pow(1.15, int(current_upgrades['nine_dragons']['quantity']))
+	return mult

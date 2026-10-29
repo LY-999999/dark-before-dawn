@@ -105,7 +105,7 @@ func compute_damage(upgrades: Dictionary) -> float:
 	var sword_bonus := get_quantity(upgrades, 'sword_damage') * SWORD_DAMAGE_PER_LEVEL
 	var axe_bonus := get_quantity(upgrades, 'axe_damage') * AXE_DAMAGE_PER_LEVEL
 	var multiplier := 1.0 + (sword_bonus + axe_bonus) * DAMAGE_INHERIT
-	return snappedf(BASE_DAMAGE * multiplier, DAMAGE_STEP)
+	return snappedf(BASE_DAMAGE * multiplier * GameEvents.get_stats_multiplier(upgrades), DAMAGE_STEP)
 
 func get_quantity(upgrades: Dictionary, upgrade_id: String) -> int:
 	if not upgrades.has(upgrade_id):
@@ -115,8 +115,10 @@ func get_quantity(upgrades: Dictionary, upgrade_id: String) -> int:
 func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Dictionary) -> void:
 	match upgrade.id:
 		'sword_range':
-			attack_range = BASE_RANGE * (1 + get_quantity(current_upgrades, 'sword_range') * RANGE_BONUS_PER_LEVEL)
-		'sword_damage', 'axe_damage':
+			attack_range = BASE_RANGE * (1 + get_quantity(current_upgrades, 'sword_range') * RANGE_BONUS_PER_LEVEL) * GameEvents.get_stats_multiplier(current_upgrades)
+			damage = compute_damage(current_upgrades)
+		'sword_damage', 'axe_damage', 'protein', 'nine_dragons':
+			attack_range = BASE_RANGE * (1 + get_quantity(current_upgrades, 'sword_range') * RANGE_BONUS_PER_LEVEL) * GameEvents.get_stats_multiplier(current_upgrades)
 			damage = compute_damage(current_upgrades)
 
 ## 铁砧可能在其它强化已经加过点之后才拿到，这里按当前状态补一次。
@@ -125,7 +127,7 @@ func refresh_from_state() -> void:
 	if manager == null:
 		return
 	var upgrades: Dictionary = manager.current_upgrades
-	attack_range = BASE_RANGE * (1 + get_quantity(upgrades, 'sword_range') * RANGE_BONUS_PER_LEVEL)
+	attack_range = BASE_RANGE * (1 + get_quantity(upgrades, 'sword_range') * RANGE_BONUS_PER_LEVEL) * GameEvents.get_stats_multiplier(upgrades)
 	damage = compute_damage(upgrades)
 
 func get_upgrade_manager() -> Node:

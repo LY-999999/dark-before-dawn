@@ -105,7 +105,7 @@ func get_range_scale() -> float:
 
 ## 单发伤害：基础 × 剑伤加成 × 快刃/执剑的倍率
 func get_damage() -> float:
-	var damage: float = base_damage * additional_damage_percent
+	var damage: float = base_damage * additional_damage_percent * GameEvents.all_stats_multiplier
 	if fast_blade:
 		damage *= FAST_BLADE_DAMAGE
 	if grip_sword:
@@ -130,7 +130,7 @@ func update_wait_time(current_upgrades: Dictionary) -> void:
 	var rate_level := 0
 	if current_upgrades.has('sword_rate'):
 		rate_level = int(current_upgrades['sword_rate']['quantity'])
-	var wait: float = base_wait_time * (1 - rate_level * .1)
+	var wait: float = base_wait_time * (1 - rate_level * .1) / GameEvents.get_stats_multiplier(current_upgrades)
 	if fast_blade:
 		wait /= FAST_BLADE_SPEED
 	wait = maxf(wait, MIN_WAIT_TIME)
@@ -143,6 +143,9 @@ func get_quantity(current_upgrades: Dictionary, upgrade_id: String) -> int:
 	return int(current_upgrades[upgrade_id]['quantity'])
 
 func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Dictionary) -> void:
+	# 攻击范围：范围强化 × 全属性倍率
+	attack_range = BASE_RANGE * (1 + get_quantity(current_upgrades, 'sword_range') * RANGE_BONUS_PER_LEVEL) * GameEvents.get_stats_multiplier(current_upgrades)
+
 	match upgrade.id:
 		'sword_rate':
 			update_wait_time(current_upgrades)

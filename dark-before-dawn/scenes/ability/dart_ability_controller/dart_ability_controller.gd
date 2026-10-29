@@ -30,6 +30,6 @@ func on_timer_timeout() -> void:
 
 	var dart = dart_scene.instantiate()
 	dart.direction = direction
-	dart.damage = DART_DAMAGE
+	dart.damage = DART_DAMAGE * GameEvents.all_stats_multiplier
 	foreground_layer.add_child(dart)
 	dart.global_position = player.global_position + direction * 10.0

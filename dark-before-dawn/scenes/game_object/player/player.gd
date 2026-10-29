@@ -18,8 +18,21 @@ class_name Player
 var number_colliding_bodies: int = 0
 ## 「回复」卡回血比例
 const HEAL_RATIO: float = 0.3
+## 「蛋白粉」/「九龙之力」：全属性提升比例
+const PROTEIN_BONUS: float = 0.05
+const NINE_DRAGONS_BONUS: float = 0.15
+## 「血橙」：每层按基础血量提高的生命上限
+const BLOOD_ORANGE_HP: float = 0.12
+## 「drink me!」：体型缩放
+const DRINK_ME_SCALE: float = 0.85
 
 var base_speed = 0
+var base_max_health: float = 0.0
+var base_hurtbox_radius: float = 0.0
+var base_body_radius: float = 0.0
+
+@onready var hurtbox_shape: CollisionShape2D = $CollisionArea2D/CollisionShape2D
+@onready var body_shape: CollisionShape2D = $Collision
 
 func _ready() -> void:
 	player_texture.set_player_skin(ClassManager.current_class.texture_path)
@@ -30,6 +43,12 @@ func _ready() -> void:
 		
 	
 	base_speed = velocity_component.max_speed
+	base_max_health = health_component.max_health
+	# 复制一份碰撞形状，改成自己专属的实例后再调整大小
+	hurtbox_shape.shape = hurtbox_shape.shape.duplicate()
+	body_shape.shape = body_shape.shape.duplicate()
+	base_hurtbox_radius = hurtbox_shape.shape.radius
+	base_body_radius = body_shape.shape.radius
 	
 	hurtbox_area.body_entered.connect(on_body_entered)
 	hurtbox_area.body_exited.connect(on_body_exited)
@@ -105,13 +124,61 @@ func on_ability_upgrade_added(ability_upgrade: AbilityUpgrade, current_upgrades:
 		# 打上来源标记，管理员模式按标记移除对应能力
 		controller.set_meta("ability_upgrade_id", ability_upgrade.id)
 		abilities.add_child(controller)
-	elif ability_upgrade.id == 'player_speed':
-		velocity_component.max_speed = base_speed + (base_speed * current_upgrades["player_speed"]["quantity"] * .1)
 	elif ability_upgrade.id == 'heal':
 		health_component.heal(health_component.max_health * HEAL_RATIO)
 
+	apply_stat_upgrades(current_upgrades)
+
 	# 「流血了」：拥有该卡时命中附加流血
 	GameEvents.bleed_enabled = current_upgrades.has('bleed')
+
+
+## 按当前升级刷新：全属性倍率、生命上限、移动速度、体型
+func apply_stat_upgrades(current_upgrades: Dictionary) -> void:
+	var all_mult := get_all_stats_multiplier(current_upgrades)
+	GameEvents.all_stats_multiplier = all_mult
+
+	# --- 生命上限：基础值 × (1 + 12% × 血橙层数) × 全属性倍率 ---
+	var orange_level := 0
+	if current_upgrades.has('blood_orange'):
+		orange_level = int(current_upgrades['blood_orange']['quantity'])
+	var new_max: float = base_max_health * (1.0 + BLOOD_ORANGE_HP * orange_level) * all_mult
+	var old_max: float = health_component.max_health
+	if not is_equal_approx(new_max, old_max):
+		health_component.max_health = new_max
+		health_component.current_health = clampf(
+			health_component.current_health + (new_max - old_max), 0.0, new_max
+		)
+		health_component.health_changed.emit()
+
+	# --- 移动速度 ---
+	var speed_level := 0
+	if current_upgrades.has('player_speed'):
+		speed_level = int(current_upgrades['player_speed']['quantity'])
+	velocity_component.max_speed = base_speed * (1.0 + speed_level * 0.1) * all_mult
+
+	# --- 体型（drink me!） ---
+	var small: bool = current_upgrades.has('drink_me') \
+		and int(current_upgrades['drink_me']['quantity']) > 0
+	var body_scale: float = DRINK_ME_SCALE if small else 1.0
+	visuals.scale = Vector2.ONE * body_scale
+	set_shape_radius(hurtbox_shape, base_hurtbox_radius * body_scale)
+	set_shape_radius(body_shape, base_body_radius * body_scale)
+
+
+func get_all_stats_multiplier(current_upgrades: Dictionary) -> float:
+	var mult := 1.0
+	if current_upgrades.has('protein'):
+		mult *= pow(1.0 + PROTEIN_BONUS, int(current_upgrades['protein']['quantity']))
+	if current_upgrades.has('nine_dragons'):
+		mult *= pow(1.0 + NINE_DRAGONS_BONUS, int(current_upgrades['nine_dragons']['quantity']))
+	return mult
+
+
+func set_shape_radius(shape_node: CollisionShape2D, radius: float) -> void:
+	var circle := shape_node.shape as CircleShape2D
+	if circle != null:
+		circle.radius = radius
 
 func on_arena_difficulty_increased(difficulty: int):
 	var health_regeneration_quantity = MetaProgression.get_upgrade_count('health_regeneration')
