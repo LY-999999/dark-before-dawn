@@ -11,7 +11,7 @@ signal boss_defeated
 ## 「流血了」：玩家拿到后命中会附加持续伤害
 var bleed_enabled: bool = false
 ## 每跳伤害 = 本次命中伤害 × 该比例
-var bleed_ratio: float = 0.10
+var bleed_ratio: float = 0.15
 ## 流血跳数
 var bleed_ticks: int = 4
 ## 每跳间隔（秒）

@@ -1,7 +1,7 @@
 extends Node
 
 ## 「飞镖」：每隔一段时间朝鼠标方向丢出一把飞镖
-const INTERVAL: float = 2.0
+const INTERVAL: float = 1.5
 const DART_DAMAGE: float = 4.0
 
 @export var dart_scene: PackedScene
