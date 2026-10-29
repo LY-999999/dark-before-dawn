@@ -36,8 +36,9 @@ var upgrade_player_speed = preload('res://resources/upgrades/player_speed.tres')
 var upgrade_fast_blade = preload('res://resources/upgrades/fast_blade.tres')
 var upgrade_sword_grip = preload('res://resources/upgrades/sword_grip.tres')
 var upgrade_shadow = preload('res://resources/upgrades/shadow.tres')
-var upgrade_epic_a = preload('res://resources/upgrades/epic_placeholder_a.tres')
-var upgrade_epic_b = preload('res://resources/upgrades/epic_placeholder_b.tres')
+var upgrade_heal = preload('res://resources/upgrades/heal.tres')
+var upgrade_dart = preload('res://resources/upgrades/dart.tres')
+var upgrade_bleed = preload('res://resources/upgrades/bleed.tres')
 
 func _ready():
 	upgrade_pool.add_item(upgrade_axe, 10)
@@ -49,8 +50,9 @@ func _ready():
 	upgrade_pool.add_item(upgrade_fast_blade, 10)
 	upgrade_pool.add_item(upgrade_sword_grip, 10)
 	upgrade_pool.add_item(upgrade_shadow, 10)
-	upgrade_pool.add_item(upgrade_epic_a, 10)
-	upgrade_pool.add_item(upgrade_epic_b, 10)
+	upgrade_pool.add_item(upgrade_heal, 8)
+	upgrade_pool.add_item(upgrade_dart, 10)
+	upgrade_pool.add_item(upgrade_bleed, 10)
 	
 	experience_manager.level_up.connect(on_level_up)
 	GameEvents.elite_defeated.connect(on_high_value_enemy_defeated)

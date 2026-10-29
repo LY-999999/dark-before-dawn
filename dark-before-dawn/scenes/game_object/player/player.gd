@@ -16,6 +16,9 @@ class_name Player
 @onready var dash_component: DashComponent = $DashComponent 
 
 var number_colliding_bodies: int = 0
+## 「回复」卡回血比例
+const HEAL_RATIO: float = 0.3
+
 var base_speed = 0
 
 func _ready() -> void:
@@ -104,6 +107,11 @@ func on_ability_upgrade_added(ability_upgrade: AbilityUpgrade, current_upgrades:
 		abilities.add_child(controller)
 	elif ability_upgrade.id == 'player_speed':
 		velocity_component.max_speed = base_speed + (base_speed * current_upgrades["player_speed"]["quantity"] * .1)
+	elif ability_upgrade.id == 'heal':
+		health_component.heal(health_component.max_health * HEAL_RATIO)
+
+	# 「流血了」：拥有该卡时命中附加流血
+	GameEvents.bleed_enabled = current_upgrades.has('bleed')
 
 func on_arena_difficulty_increased(difficulty: int):
 	var health_regeneration_quantity = MetaProgression.get_upgrade_count('health_regeneration')
