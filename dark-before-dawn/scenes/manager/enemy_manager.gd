@@ -1,4 +1,5 @@
 extends Node
+class_name EnemyManager
 
 const SPAWN_RADIUS: int = 150
 const ELITE_HEALTH_MULTIPLIER := 5.0

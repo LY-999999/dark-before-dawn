@@ -73,8 +73,9 @@ func get_hit_scatter() -> Vector2:
 func get_nearest_enemy(player: Node2D) -> Node2D:
 	var closest_enemy: Node2D = null
 	var closest_distance_squared: float = attack_range * attack_range
-	for enemy in get_tree().get_nodes_in_group("enemy"):
-		if not enemy is Node2D:
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Node2D
+		if enemy == null:
 			continue
 		var distance_squared: float = player.global_position.distance_squared_to(enemy.global_position)
 		if distance_squared < closest_distance_squared:
@@ -130,8 +131,8 @@ func refresh_from_state() -> void:
 	attack_range = BASE_RANGE * (1 + get_quantity(upgrades, 'sword_range') * RANGE_BONUS_PER_LEVEL) * GameEvents.get_stats_multiplier(upgrades)
 	damage = compute_damage(upgrades)
 
-func get_upgrade_manager() -> Node:
+func get_upgrade_manager() -> UpgradeManager:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return null
-	return scene.find_child("UpgradeManager", true, false)
+	return scene.find_child("UpgradeManager", true, false) as UpgradeManager

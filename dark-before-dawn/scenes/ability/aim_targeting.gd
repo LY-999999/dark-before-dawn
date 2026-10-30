@@ -8,10 +8,11 @@ static func get_aim_direction(origin: Node2D) -> Vector2:
 
 	var closest_enemy: Node2D
 	var closest_distance_squared := INF
-	for enemy in origin.get_tree().get_nodes_in_group("enemy"):
-		if not enemy is Node2D:
+	for node in origin.get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Node2D
+		if enemy == null:
 			continue
-		var distance_squared = origin.global_position.distance_squared_to(enemy.global_position)
+		var distance_squared := origin.global_position.distance_squared_to(enemy.global_position)
 		if distance_squared < closest_distance_squared:
 			closest_enemy = enemy
 			closest_distance_squared = distance_squared

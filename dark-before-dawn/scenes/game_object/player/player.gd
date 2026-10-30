@@ -31,7 +31,7 @@ const SACRIFICE_DAMAGE: float = 1.4
 ## 「脑白金」：每层拾取经验值提升比例
 const XP_GAIN_BONUS: float = 0.1
 
-var base_speed = 0
+var base_speed: float = 0.0
 var base_max_health: float = 0.0
 var base_hurtbox_radius: float = 0.0
 var base_body_radius: float = 0.0
@@ -52,8 +52,12 @@ func _ready() -> void:
 	# 复制一份碰撞形状，改成自己专属的实例后再调整大小
 	hurtbox_shape.shape = hurtbox_shape.shape.duplicate()
 	body_shape.shape = body_shape.shape.duplicate()
-	base_hurtbox_radius = hurtbox_shape.shape.radius
-	base_body_radius = body_shape.shape.radius
+	var hurtbox_circle := hurtbox_shape.shape as CircleShape2D
+	var body_circle := body_shape.shape as CircleShape2D
+	if hurtbox_circle != null:
+		base_hurtbox_radius = hurtbox_circle.radius
+	if body_circle != null:
+		base_body_radius = body_circle.radius
 	
 	hurtbox_area.body_entered.connect(on_body_entered)
 	hurtbox_area.body_exited.connect(on_body_exited)
@@ -62,14 +66,20 @@ func _ready() -> void:
 	health_component.health_changed.connect(on_health_changed)
 	GameEvents.ability_upgrade_added.connect(on_ability_upgrade_added)
 	health_bar.set_value(health_component.get_health_percent())
-	
+
+
 func _process(delta: float) -> void:
 	var movement_vector = get_movement_vector()
 	var direction = movement_vector.normalized()
 
-	velocity_component.accelerate_in_direction(
-		Vector2(sign(movement_vector.x), (movement_vector.y)).normalized(), dash_component.speed, dash_component.acceleration
-	) if dash_component.dashing else velocity_component.accelerate_in_direction(direction) 
+	if dash_component.dashing:
+		velocity_component.accelerate_in_direction(
+			Vector2(sign(movement_vector.x), movement_vector.y).normalized(),
+			dash_component.speed,
+			dash_component.acceleration
+		)
+	else:
+		velocity_component.accelerate_in_direction(direction) 
 	
 	velocity_component.move(self)
 	play_animation(movement_vector)

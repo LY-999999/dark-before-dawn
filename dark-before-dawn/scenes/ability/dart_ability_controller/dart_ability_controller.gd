@@ -74,7 +74,7 @@ func refresh_from_state() -> void:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return
-	var manager := scene.find_child('UpgradeManager', true, false)
+	var manager := scene.find_child('UpgradeManager', true, false) as UpgradeManager
 	if manager == null:
 		return
 	var upgrades: Dictionary = manager.current_upgrades

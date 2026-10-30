@@ -140,25 +140,25 @@ func _in_combat() -> bool:
 
 # --- 场景查找 -------------------------------------------------------------
 
-func _enemy_manager() -> Node:
+func _enemy_manager() -> EnemyManager:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return null
-	return scene.find_child("EnemyManager", true, false)
+	return scene.find_child("EnemyManager", true, false) as EnemyManager
 
 
-func _upgrade_manager() -> Node:
+func _upgrade_manager() -> UpgradeManager:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return null
-	return scene.find_child("UpgradeManager", true, false)
+	return scene.find_child("UpgradeManager", true, false) as UpgradeManager
 
 
-func _experience_manager() -> Node:
+func _experience_manager() -> ExperienceManager:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return null
-	return scene.find_child("ExperienceManager", true, false)
+	return scene.find_child("ExperienceManager", true, false) as ExperienceManager
 
 
 func _player() -> Player:
@@ -443,7 +443,7 @@ func _refresh_upgrade_rows() -> void:
 		level_label.text = "%d/%s" % [current, max_text]
 
 
-func _get_quantity(manager: Node, upgrade: AbilityUpgrade) -> int:
+func _get_quantity(manager: UpgradeManager, upgrade: AbilityUpgrade) -> int:
 	if manager == null or not manager.current_upgrades.has(upgrade.id):
 		return 0
 	return int(manager.current_upgrades[upgrade.id]["quantity"])
@@ -520,16 +520,12 @@ func _update_spawn_button() -> void:
 
 ## 角色面板里是否显示被隐藏的职业（无职业 / 骷髅）
 func _toggle_hidden_classes() -> void:
-	var class_manager := get_tree().root.get_node_or_null("ClassManager")
-	if class_manager == null:
-		return
-	class_manager.show_hidden_classes = not class_manager.show_hidden_classes
+	ClassManager.show_hidden_classes = not ClassManager.show_hidden_classes
 	_update_hidden_classes_button()
 
 
 func _update_hidden_classes_button() -> void:
-	var class_manager := get_tree().root.get_node_or_null("ClassManager")
-	var shown: bool = class_manager != null and class_manager.show_hidden_classes
+	var shown: bool = ClassManager.show_hidden_classes
 	toggle_hidden_classes_button.text = "其它职业：%s" % ("开" if shown else "关")
 
 
