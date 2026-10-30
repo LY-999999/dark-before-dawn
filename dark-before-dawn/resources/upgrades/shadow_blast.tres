@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AbilityUpgrade" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/upgrades/ability_upgrade.gd" id="1_shadow_blast"]
+
+[resource]
+script = ExtResource("1_shadow_blast")
+id = "shadow_blast"
+max_quantity = 1
+name = "影爆"
+description = "影子也会炸开。"
+effect_description = "影子的斩击范围大幅扩大。"
+rarity = 2

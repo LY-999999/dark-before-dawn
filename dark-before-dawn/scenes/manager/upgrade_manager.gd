@@ -60,6 +60,15 @@ const SHADOW_FOLLOW_WEIGHT: int = 8
 const SHADOW_EMBRACE_WEIGHT: int = 10
 const SHADOW_BOUNCE_WEIGHT: int = 8
 const SHADOW_DEEP_WEIGHT: int = 8
+const SHADOW_BLAST_WEIGHT: int = 10
+const SHADOW_STEP_WEIGHT: int = 10
+## 「影斧」：影子 + 飞斧 都要有才进池
+const SHADOW_AXE_WEIGHT: int = 8
+
+## 构筑聚焦：已经押注某一条线之后，另一条线的卡权重打折（不归零）
+const FOCUS_DAMP_MULT: float = 0.55
+## 判定“押注”的门槛：影子系要拿到影子 + 至少 2 张影子系强化
+const FOCUS_SHADOW_CARDS: int = 2
 
 @export var experience_manager: ExperienceManager
 @export var upgrade_screen_scene: PackedScene
@@ -73,6 +82,7 @@ var axe_chain_added: bool = false
 var anvil_chain_added: bool = false
 var axe_anvil_added: bool = false
 var weapon_master_added: bool = false
+var shadow_axe_added: bool = false
 ## 下一次升级是否享受“击败精英/Boss”的稀有度加成
 var pity_pending: bool = false
 ## 本局剩余的重掷次数
@@ -94,6 +104,9 @@ var upgrade_shadow_follow = preload('res://resources/upgrades/shadow_follow.tres
 var upgrade_shadow_embrace = preload('res://resources/upgrades/shadow_embrace.tres')
 var upgrade_shadow_bounce = preload('res://resources/upgrades/shadow_bounce.tres')
 var upgrade_shadow_deep = preload('res://resources/upgrades/shadow_deep.tres')
+var upgrade_shadow_blast = preload('res://resources/upgrades/shadow_blast.tres')
+var upgrade_shadow_step = preload('res://resources/upgrades/shadow_step.tres')
+var upgrade_shadow_axe = preload('res://resources/upgrades/shadow_axe.tres')
 var upgrade_heal = preload('res://resources/upgrades/heal.tres')
 var upgrade_dart = preload('res://resources/upgrades/dart.tres')
 var upgrade_bleed = preload('res://resources/upgrades/bleed.tres')
@@ -172,11 +185,12 @@ func update_upgrade_pool(chosen_upgrade: AbilityUpgrade) -> void:
 ##   飞斧系      → 拿到「飞斧」
 ##   铁砧系      → 拿到「铁砧」
 ##   淬火 / 斧砧 → 飞斧 + 铁砧
-##   武器大师    → 飞斧 + 铁砧 + 飞镖
+##   武器大师    → 飞斧 + 铁砧
+##   影斧        → 影子 + 飞斧
 func refresh_weapon_chains() -> void:
 	var has_axe: bool = current_upgrades.has('axe')
 	var has_anvil: bool = current_upgrades.has('anvil')
-	var has_dart: bool = current_upgrades.has('dart')
+	var has_shadow: bool = current_upgrades.has('shadow')
 
 	if has_axe and not axe_chain_added:
 		axe_chain_added = true
@@ -196,12 +210,16 @@ func refresh_weapon_chains() -> void:
 		upgrade_pool.add_item(upgrade_quench, QUENCH_WEIGHT)
 		upgrade_pool.add_item(upgrade_axe_anvil, AXE_ANVIL_WEIGHT)
 
-	if has_axe and has_anvil and has_dart and not weapon_master_added:
+	if has_axe and has_anvil and not weapon_master_added:
 		weapon_master_added = true
 		upgrade_pool.add_item(upgrade_weapon_master, WEAPON_MASTER_WEIGHT)
 
+	if has_axe and has_shadow and not shadow_axe_added:
+		shadow_axe_added = true
+		upgrade_pool.add_item(upgrade_shadow_axe, SHADOW_AXE_WEIGHT)
 
-## 「影子」到手之后，影子系强化（重影 / 如影随形 / 黑暗之拥 / 子影）才会进卡池
+
+## 「影子」到手之后，影子系强化（重影 / 如影随形 / 黑暗之拥 / 子影 / 深影 / 影爆 / 影步）才会进卡池
 func add_shadow_upgrades() -> void:
 	if shadow_chain_added:
 		return
@@ -211,6 +229,8 @@ func add_shadow_upgrades() -> void:
 	upgrade_pool.add_item(upgrade_shadow_embrace, SHADOW_EMBRACE_WEIGHT)
 	upgrade_pool.add_item(upgrade_shadow_bounce, SHADOW_BOUNCE_WEIGHT)
 	upgrade_pool.add_item(upgrade_shadow_deep, SHADOW_DEEP_WEIGHT)
+	upgrade_pool.add_item(upgrade_shadow_blast, SHADOW_BLAST_WEIGHT)
+	upgrade_pool.add_item(upgrade_shadow_step, SHADOW_STEP_WEIGHT)
 	
 	
 ## 5 分钟之后提高稀有/罕见权重，让后期构筑成型
@@ -436,9 +456,82 @@ func refresh_xp_gain_weight() -> void:
 	upgrade_pool.set_item_weight(upgrade_xp_gain, calc_xp_gain_weight(elapsed))
 
 
+## 「构筑聚焦」：已经押注一条线之后，另一条线的卡权重打折（不会归零，混搭仍然可行）。
+## 目的不是禁止混搭，而是避免「两条线都在抽、谁都没成型」的窘境。
+func refresh_focus_weights() -> void:
+	var shadow_commit := is_shadow_commit()
+	var weapon_commit := is_weapon_commit()
+	var shadow_mult: float = FOCUS_DAMP_MULT if weapon_commit else 1.0
+	var weapon_mult: float = FOCUS_DAMP_MULT if shadow_commit else 1.0
+	if is_equal_approx(shadow_mult, 1.0) and is_equal_approx(weapon_mult, 1.0):
+		return
+
+	for entry in get_shadow_line_cards():
+		_apply_weight_mult(entry['item'], entry['weight'], shadow_mult)
+	for entry in get_weapon_line_cards():
+		_apply_weight_mult(entry['item'], entry['weight'], weapon_mult)
+
+
+func _apply_weight_mult(item, base_weight: int, mult: float) -> void:
+	var weight: int = maxi(int(round(float(base_weight) * mult)), 1)
+	upgrade_pool.set_item_weight(item, weight)
+
+
+## 影子系额外点了几次（影子本体不算）
+func get_shadow_extra_picks() -> int:
+	var total := 0
+	for id in ['shadow_multi', 'shadow_follow', 'shadow_embrace', 'shadow_bounce', 'shadow_deep', 'shadow_blast', 'shadow_step']:
+		total += get_upgrade_quantity(id)
+	return total
+
+
+func get_upgrade_quantity(upgrade_id: String) -> int:
+	if not current_upgrades.has(upgrade_id):
+		return 0
+	return int(current_upgrades[upgrade_id]['quantity'])
+
+
+func is_shadow_commit() -> bool:
+	if not current_upgrades.has('shadow'):
+		return false
+	return get_shadow_extra_picks() >= FOCUS_SHADOW_CARDS
+
+
+func is_weapon_commit() -> bool:
+	return current_upgrades.has('axe') and current_upgrades.has('anvil')
+
+
+func get_shadow_line_cards() -> Array:
+	return [
+		{ 'item': upgrade_shadow_multi, 'weight': SHADOW_MULTI_WEIGHT },
+		{ 'item': upgrade_shadow_follow, 'weight': SHADOW_FOLLOW_WEIGHT },
+		{ 'item': upgrade_shadow_embrace, 'weight': SHADOW_EMBRACE_WEIGHT },
+		{ 'item': upgrade_shadow_bounce, 'weight': SHADOW_BOUNCE_WEIGHT },
+		{ 'item': upgrade_shadow_deep, 'weight': SHADOW_DEEP_WEIGHT },
+		{ 'item': upgrade_shadow_blast, 'weight': SHADOW_BLAST_WEIGHT },
+		{ 'item': upgrade_shadow_step, 'weight': SHADOW_STEP_WEIGHT },
+	]
+
+
+func get_weapon_line_cards() -> Array:
+	return [
+		{ 'item': upgrade_axe_damage, 'weight': 10 },
+		{ 'item': upgrade_axe_return, 'weight': AXE_RETURN_WEIGHT },
+		{ 'item': upgrade_axe_double, 'weight': AXE_DOUBLE_WEIGHT },
+		{ 'item': upgrade_axe_homing, 'weight': AXE_HOMING_WEIGHT },
+		{ 'item': upgrade_anvil_heavy, 'weight': ANVIL_HEAVY_WEIGHT },
+		{ 'item': upgrade_anvil_scope, 'weight': ANVIL_SCOPE_WEIGHT },
+		{ 'item': upgrade_slime_anvil, 'weight': SLIME_ANVIL_WEIGHT },
+		{ 'item': upgrade_quench, 'weight': QUENCH_WEIGHT },
+		{ 'item': upgrade_axe_anvil, 'weight': AXE_ANVIL_WEIGHT },
+		{ 'item': upgrade_weapon_master, 'weight': WEAPON_MASTER_WEIGHT },
+	]
+
+
 func on_level_up(current_level: int):
 	refresh_heal_weight()
 	refresh_xp_gain_weight()
+	refresh_focus_weights()
 	_current_screen = upgrade_screen_scene.instantiate()
 	add_child(_current_screen)
 	var chosen_upgrades = pick_upgrades()

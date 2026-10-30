@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_axe_damage")
 id = "axe_damage"
-max_quantity = 10
+max_quantity = 6
 name = "磨刀石"
 description = "打磨斧刃。"
 effect_description = "斧伤增加 12%。"

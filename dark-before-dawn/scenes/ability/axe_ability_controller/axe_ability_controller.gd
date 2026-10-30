@@ -24,6 +24,8 @@ const MERGE_SCOPE_SCALE: float = 1.25
 const MERGE_ANVIL_OVERLAY: float = 0.55
 ## 斧砧分裂的小斧伤害比例
 const MERGE_SPLIT_RATIO: float = 0.45
+## 「影斧」：飞斧命中敌人时留下影子的概率
+const SHADOW_AXE_CHANCE: float = 0.25
 
 @export var axe_ability_scene: PackedScene
 
@@ -38,6 +40,7 @@ var merged: bool = false
 var scope_owned: bool = false
 var slime_owned: bool = false
 var quench_owned: bool = false
+var shadow_axe_owned: bool = false
 
 func _ready() -> void:
 	timer.wait_time = ATTACK_INTERVAL
@@ -77,6 +80,9 @@ func on_timer_timeout() -> void:
 		# 斧砧 + 史莱姆砧：第一次接触敌人分裂三把小斧
 		axe_instance.split_on_first_hit = merged and slime_owned
 		axe_instance.split_damage = hit_damage * MERGE_SPLIT_RATIO
+		# 影斧：命中时按概率在斧的位置留下影子
+		axe_instance.shadow_chance = SHADOW_AXE_CHANCE if shadow_axe_owned else 0.0
+		axe_instance.shadow_spawner = get_shadow_spawner()
 
 		foreground.add_child(axe_instance)
 		axe_instance.global_position = player.global_position
@@ -133,6 +139,22 @@ func get_anvil_controller() -> AnvilAbilityController:
 			return child
 	return null
 
+## 「影斧」：影子本体归挥剑控制器管，这里拿到它的生成接口
+func get_shadow_spawner() -> Callable:
+	var sword := get_sword_controller()
+	if sword == null:
+		return Callable()
+	return sword.spawn_shadow_at
+
+func get_sword_controller() -> Node:
+	var parent := get_parent()
+	if parent == null:
+		return null
+	for child in parent.get_children():
+		if child.has_meta('ability_upgrade_id') and child.get_meta('ability_upgrade_id') == 'sword':
+			return child
+	return null
+
 func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Dictionary) -> void:
 	refresh_from_upgrades(current_upgrades)
 
@@ -146,6 +168,7 @@ func refresh_from_upgrades(current_upgrades: Dictionary) -> void:
 	scope_owned = get_quantity(current_upgrades, 'anvil_scope') > 0
 	slime_owned = get_quantity(current_upgrades, 'slime_anvil') > 0
 	quench_owned = get_quantity(current_upgrades, 'quench') > 0
+	shadow_axe_owned = get_quantity(current_upgrades, 'shadow_axe') > 0
 
 func get_quantity(current_upgrades: Dictionary, upgrade_id: String) -> int:
 	if not current_upgrades.has(upgrade_id):

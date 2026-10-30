@@ -44,9 +44,15 @@ var split_on_first_hit: bool = false
 var split_damage: float = 0.0
 ## 命中回调（淬火）
 var on_hit: Callable = Callable()
+## 「影斧」：命中时按概率留下影子
+var shadow_chance: float = 0.0
+var shadow_spawner: Callable = Callable()
+## 一把斧最多留几只影子，避免一次穿过一堆敌人刷屏
+const SHADOW_PER_AXE_MAX: int = 2
 
 var _elapsed: float = 0.0
 var _split_done: bool = false
+var _shadows_spawned: int = 0
 
 func _ready() -> void:
 	base_rotation = start_direction.normalized()
@@ -124,9 +130,21 @@ func _on_hitbox_area_entered(area: Area2D) -> void:
 		return
 	if on_hit.is_valid():
 		on_hit.call()
+	_maybe_spawn_shadow()
 	if split_on_first_hit and not _split_done:
 		_split_done = true
 		_spawn_orbit_shards()
+
+## 「影斧」：命中时按概率在斧的位置留下影子
+func _maybe_spawn_shadow() -> void:
+	if shadow_chance <= 0.0 or _shadows_spawned >= SHADOW_PER_AXE_MAX:
+		return
+	if not shadow_spawner.is_valid():
+		return
+	if randf() >= shadow_chance:
+		return
+	_shadows_spawned += 1
+	shadow_spawner.call(global_position)
 
 ## 分裂三把绕着斧砧转的小斧
 func _spawn_orbit_shards() -> void:

@@ -28,8 +28,8 @@ const DRINK_ME_SCALE: float = 0.85
 ## 「献祭」：最大生命 -20%，全部伤害 +40%
 const SACRIFICE_HP_LOSS: float = 0.8
 const SACRIFICE_DAMAGE: float = 1.4
-## 「黑暗之拥」：最大生命 -60%（换来影子概率与伤害）
-const SHADOW_EMBRACE_HP_LOSS: float = 0.4
+## 「黑暗之拥」：最大生命 -50%（换来影子概率与伤害）
+const SHADOW_EMBRACE_HP_LOSS: float = 0.5
 ## 「脑白金」：每层拾取经验值提升比例
 const XP_GAIN_BONUS: float = 0.1
 

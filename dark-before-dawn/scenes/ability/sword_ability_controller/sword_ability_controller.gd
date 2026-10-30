@@ -30,12 +30,19 @@ const SHADOW_DAMAGE_RATIO: float = 0.45
 const SHADOW_SCENE := preload('res://scenes/ability/shadow_strike/shadow_strike.tscn')
 ## 「如影随形」：每层 +10 个百分点
 const SHADOW_CHANCE_PER_LEVEL: float = 0.10
-## 「黑暗之拥」：概率 +100%，溢出的每 10% 转成 10% 影子伤害
+## 「黑暗之拥」：概率 +100%，溢出的每 5% 转成 10% 影子伤害
 const EMBRACE_CHANCE_BONUS: float = 1.0
-const EMBRACE_STEP: float = 0.10
+const EMBRACE_STEP: float = 0.05
 const EMBRACE_DAMAGE_PER_STEP: float = 0.10
-## 「深影」：每层影子伤害 +20%（比普通强化略高）
-const SHADOW_DEEP_BONUS: float = 0.20
+## 「深影」：每层影子伤害 +25%
+const SHADOW_DEEP_BONUS: float = 0.25
+## 「影步」：每层影子冲刺速度 +30%
+const SHADOW_STEP_BONUS: float = 0.30
+## 「影爆」：影子命中判定半径（默认 5，影爆后大幅扩大）
+const SHADOW_HIT_RADIUS: float = 5.0
+const SHADOW_BLAST_RADIUS: float = 26.0
+## 影子基础冲刺速度（和 shadow_strike.gd 的 DASH_SPEED 保持一致）
+const SHADOW_BASE_DASH_SPEED: float = 430.0
 ## 多只影子同时出现时的散开半径，避免完全重叠
 const SHADOW_SPREAD: float = 9.0
 
@@ -67,6 +74,8 @@ var shadow_follow_level: int = 0     # 「如影随形」：概率加成层数
 var shadow_embrace: bool = false     # 「黑暗之拥」：概率拉满 + 换伤害
 var shadow_bounce: bool = false      # 「子影」：命中后弹射
 var shadow_deep_level: int = 0       # 「深影」：影子伤害加成层数
+var shadow_blast: bool = false       # 「影爆」：影子命中范围扩大
+var shadow_step_level: int = 0       # 「影步」：影子冲刺速度层数
 
 func _ready():
 	base_wait_time = timer.wait_time
@@ -153,7 +162,7 @@ func get_shadow_chance() -> float:
 	return chance
 
 
-## 影子伤害占剑伤的比例：深影直接加成，黑暗之拥再把溢出的概率按「每 10% → +10% 伤害」折算
+## 影子伤害占剑伤的比例：深影直接加成，黑暗之拥再把溢出的概率按「每 5% → +10% 伤害」折算
 func get_shadow_damage_ratio() -> float:
 	var ratio: float = SHADOW_DAMAGE_RATIO * (1.0 + SHADOW_DEEP_BONUS * float(shadow_deep_level))
 	if shadow_embrace:
@@ -173,18 +182,39 @@ func maybe_spawn_shadow(player: Node2D) -> void:
 		return
 
 	var count: int = 1 + shadow_multi_level
-	var player_texture = player.get_node_or_null('Visuals/PlayerTexture')
 	for i in count:
-		var shadow = SHADOW_SCENE.instantiate()
-		shadow.damage = get_damage() * get_shadow_damage_ratio()
-		shadow.bounce_enabled = shadow_bounce
-		if player_texture != null and player_texture.texture != null:
-			shadow.body_texture = player_texture.texture
-		foreground_layer.add_child(shadow)
 		var offset := Vector2.ZERO
 		if count > 1:
 			offset = Vector2.RIGHT.rotated(TAU * float(i) / float(count)) * SHADOW_SPREAD
-		shadow.global_position = player.global_position + offset
+		_spawn_shadow_at(player.global_position + offset, foreground_layer, player)
+
+
+## 「影斧」：别的武器命中时也能留影子，用这个接口
+func spawn_shadow_at(world_position: Vector2) -> void:
+	if not has_shadow:
+		return
+	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
+	if foreground_layer == null:
+		return
+	_spawn_shadow_at(world_position, foreground_layer, null)
+
+
+## 生成一只影子（所有影子系的参数都在这里统一套上）
+func _spawn_shadow_at(world_position: Vector2, layer: Node, player: Node2D) -> void:
+	var shadow = SHADOW_SCENE.instantiate()
+	shadow.damage = get_damage() * get_shadow_damage_ratio()
+	shadow.bounce_enabled = shadow_bounce
+	shadow.hit_radius = SHADOW_BLAST_RADIUS if shadow_blast else SHADOW_HIT_RADIUS
+	shadow.dash_speed = SHADOW_BASE_DASH_SPEED * (1.0 + SHADOW_STEP_BONUS * float(shadow_step_level))
+	var body_source := player
+	if body_source == null:
+		body_source = get_tree().get_first_node_in_group('player')
+	if body_source != null:
+		var player_texture = body_source.get_node_or_null('Visuals/PlayerTexture')
+		if player_texture != null and player_texture.texture != null:
+			shadow.body_texture = player_texture.texture
+	layer.add_child(shadow)
+	shadow.global_position = world_position
 
 ## 以基础射程为 1 的缩放系数：1.0 / 1.15 / 1.3 / 1.45
 func get_range_scale() -> float:
@@ -249,6 +279,8 @@ func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Diction
 	shadow_embrace = get_quantity(current_upgrades, 'shadow_embrace') > 0
 	shadow_bounce = get_quantity(current_upgrades, 'shadow_bounce') > 0
 	shadow_deep_level = get_quantity(current_upgrades, 'shadow_deep')
+	shadow_blast = get_quantity(current_upgrades, 'shadow_blast') > 0
+	shadow_step_level = get_quantity(current_upgrades, 'shadow_step')
 
 	match upgrade.id:
 		'sword_rate':

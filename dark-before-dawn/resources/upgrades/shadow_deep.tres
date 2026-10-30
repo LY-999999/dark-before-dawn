@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_shadow_deep")
 id = "shadow_deep"
-max_quantity = 3
+max_quantity = 4
 name = "深影"
 description = "强光下的影子更深邃。"
-effect_description = "影子伤害提升 20%。"
+effect_description = "影子伤害提升 25%。"
 rarity = 0

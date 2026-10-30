@@ -21,6 +21,10 @@ var body_texture: Texture2D
 var bounce_enabled: bool = false
 ## 弹射出来的子影不要再去追刚被打中的那只
 var exclude_target: Node2D = null
+## 「影步」：冲刺速度（默认 DASH_SPEED）
+var dash_speed: float = DASH_SPEED
+## 「影爆」：命中判定半径（默认 5，影爆后 26）
+var hit_radius: float = 5.0
 
 var _target: Node2D
 var _finished: bool = false
@@ -30,6 +34,11 @@ func _ready() -> void:
 	if body_texture != null:
 		body.texture = body_texture
 	hitbox_component.damage = damage
+	# 「影爆」：把命中判定圈放大
+	if collision.shape is CircleShape2D:
+		var circle := collision.shape.duplicate() as CircleShape2D
+		circle.radius = hit_radius
+		collision.shape = circle
 	slash.texture = load("res://scenes/ability/sword_ability/sword.png")
 	slash.hide()
 	_target = find_nearest_enemy(exclude_target)
@@ -45,7 +54,7 @@ func _process(delta: float) -> void:
 		if to_target.length() <= ARRIVE_DISTANCE:
 			_strike()
 			return
-		global_position += to_target.normalized() * DASH_SPEED * delta
+		global_position += to_target.normalized() * dash_speed * delta
 		return
 
 	# 没有目标：原地停留一小会儿再消失
