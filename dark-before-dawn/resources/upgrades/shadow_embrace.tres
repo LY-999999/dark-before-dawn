@@ -7,8 +7,8 @@ script = ExtResource("1_shadow_embrace")
 id = "shadow_embrace"
 max_quantity = 1
 name = "黑暗之拥"
-description = "影子在挠我...
-失去 60% 最大生命值，
+description = "影子在挠我..."
+effect_description = "失去 60% 最大生命值，
 影子出现概率 +100%，
 溢出的每 10% 转为 10% 影子伤害。"
 rarity = 2

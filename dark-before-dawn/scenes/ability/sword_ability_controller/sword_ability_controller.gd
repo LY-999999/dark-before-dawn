@@ -34,6 +34,8 @@ const SHADOW_CHANCE_PER_LEVEL: float = 0.10
 const EMBRACE_CHANCE_BONUS: float = 1.0
 const EMBRACE_STEP: float = 0.10
 const EMBRACE_DAMAGE_PER_STEP: float = 0.10
+## 「深影」：每层影子伤害 +20%（比普通强化略高）
+const SHADOW_DEEP_BONUS: float = 0.20
 ## 多只影子同时出现时的散开半径，避免完全重叠
 const SHADOW_SPREAD: float = 9.0
 
@@ -62,6 +64,7 @@ var shadow_multi_level: int = 0      # 「重影」：每次多出几个影子
 var shadow_follow_level: int = 0     # 「如影随形」：概率加成层数
 var shadow_embrace: bool = false     # 「黑暗之拥」：概率拉满 + 换伤害
 var shadow_bounce: bool = false      # 「子影」：命中后弹射
+var shadow_deep_level: int = 0       # 「深影」：影子伤害加成层数
 
 func _ready():
 	base_wait_time = timer.wait_time
@@ -148,9 +151,9 @@ func get_shadow_chance() -> float:
 	return chance
 
 
-## 影子伤害占剑伤的比例：黑暗之拥把溢出的概率按「每 10% → +10% 伤害」折算
+## 影子伤害占剑伤的比例：深影直接加成，黑暗之拥再把溢出的概率按「每 10% → +10% 伤害」折算
 func get_shadow_damage_ratio() -> float:
-	var ratio: float = SHADOW_DAMAGE_RATIO
+	var ratio: float = SHADOW_DAMAGE_RATIO * (1.0 + SHADOW_DEEP_BONUS * float(shadow_deep_level))
 	if shadow_embrace:
 		var excess: float = maxf(0.0, get_shadow_chance() - 1.0)
 		var steps: float = floorf(excess / EMBRACE_STEP + 0.001)
@@ -234,6 +237,7 @@ func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Diction
 	shadow_follow_level = get_quantity(current_upgrades, 'shadow_follow')
 	shadow_embrace = get_quantity(current_upgrades, 'shadow_embrace') > 0
 	shadow_bounce = get_quantity(current_upgrades, 'shadow_bounce') > 0
+	shadow_deep_level = get_quantity(current_upgrades, 'shadow_deep')
 
 	match upgrade.id:
 		'sword_rate':

@@ -7,6 +7,6 @@ script = ExtResource("1_shadow_follow")
 id = "shadow_follow"
 max_quantity = 2
 name = "如影随形"
-description = "他一直陪着我
-影子出现概率 +10%，最多两次。"
+description = "他一直陪着我。"
+effect_description = "影子出现概率 +10%，最多两次。"
 rarity = 1

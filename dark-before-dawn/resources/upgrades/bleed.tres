@@ -7,6 +7,7 @@ script = ExtResource("1_bleed")
 id = "bleed"
 max_quantity = 1
 name = "流血了"
-description = "血在流，一个不留！
-命中使敌人流血：每 0.5 秒 15% 伤害，持续 2 秒。"
+description = "血在流，一个不留！"
+effect_description = "命中使敌人流血：
+每 0.5 秒 15% 伤害，持续 2 秒。"
 rarity = 2

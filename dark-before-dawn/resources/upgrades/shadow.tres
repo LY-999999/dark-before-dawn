@@ -7,6 +7,7 @@ script = ExtResource("1_shadow")
 id = "shadow"
 max_quantity = 1
 name = "影子"
-description = "我的阴影
-攻击时 35% 概率留下影子追敌，造成 45% 伤害。"
+description = "我的阴影。"
+effect_description = "攻击时 35% 概率留下影子追敌，
+造成 45% 伤害。"
 rarity = 1

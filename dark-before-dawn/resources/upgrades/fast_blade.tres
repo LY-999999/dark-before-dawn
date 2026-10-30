@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="AbilityUpgrade" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://resources/upgrades/ability_upgrade.gd" id="1_fast"]
+[ext_resource type="Script" path="res://resources/upgrades/ability_upgrade.gd" id="1_fast_blade"]
 
 [resource]
-script = ExtResource("1_fast")
+script = ExtResource("1_fast_blade")
 id = "fast_blade"
 max_quantity = 1
 name = "快刃"
-description = "?!快快!?
-攻速 +200%，伤害 -50%。"
+description = "?!快快!?"
+effect_description = "攻速 +200%，伤害 -50%。"
 rarity = 1

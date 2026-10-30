@@ -8,6 +8,9 @@ enum Rarity { COMMON, RARE, EPIC }
 @export var id: String
 @export var max_quantity: int
 @export var name: String
+## 卡片默认显示的文字（风味描述）
 @export_multiline var description: String
+## 鼠标悬停时切换显示的文字（具体效果）
+@export_multiline var effect_description: String
 ## 稀有度，决定卡片边框颜色与出现概率
 @export var rarity: Rarity = Rarity.COMMON

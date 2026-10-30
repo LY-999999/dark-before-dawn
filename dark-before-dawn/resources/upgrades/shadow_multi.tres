@@ -7,6 +7,6 @@ script = ExtResource("1_shadow_multi")
 id = "shadow_multi"
 max_quantity = 2
 name = "重影"
-description = "我有好多影子？
-触发影子时多出现一个影子，最多两次。"
+description = "我有好多影子？"
+effect_description = "触发影子时多出现一个影子，最多两次。"
 rarity = 1

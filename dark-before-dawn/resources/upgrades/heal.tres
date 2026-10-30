@@ -7,6 +7,7 @@ script = ExtResource("1_heal")
 id = "heal"
 max_quantity = 3
 name = "回复"
-description = "小血包
-立刻回复 30% 生命值，血量越低越容易刷到。"
+description = "小血包。"
+effect_description = "立刻回复 30% 生命值。
+血量越低越容易刷到。"
 rarity = 0

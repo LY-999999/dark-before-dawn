@@ -46,6 +46,7 @@ const SHADOW_MULTI_WEIGHT: int = 8
 const SHADOW_FOLLOW_WEIGHT: int = 8
 const SHADOW_EMBRACE_WEIGHT: int = 10
 const SHADOW_BOUNCE_WEIGHT: int = 8
+const SHADOW_DEEP_WEIGHT: int = 8
 
 @export var experience_manager: ExperienceManager
 @export var upgrade_screen_scene: PackedScene
@@ -74,6 +75,7 @@ var upgrade_shadow_multi = preload('res://resources/upgrades/shadow_multi.tres')
 var upgrade_shadow_follow = preload('res://resources/upgrades/shadow_follow.tres')
 var upgrade_shadow_embrace = preload('res://resources/upgrades/shadow_embrace.tres')
 var upgrade_shadow_bounce = preload('res://resources/upgrades/shadow_bounce.tres')
+var upgrade_shadow_deep = preload('res://resources/upgrades/shadow_deep.tres')
 var upgrade_heal = preload('res://resources/upgrades/heal.tres')
 var upgrade_dart = preload('res://resources/upgrades/dart.tres')
 var upgrade_bleed = preload('res://resources/upgrades/bleed.tres')
@@ -149,6 +151,7 @@ func add_shadow_upgrades() -> void:
 	upgrade_pool.add_item(upgrade_shadow_follow, SHADOW_FOLLOW_WEIGHT)
 	upgrade_pool.add_item(upgrade_shadow_embrace, SHADOW_EMBRACE_WEIGHT)
 	upgrade_pool.add_item(upgrade_shadow_bounce, SHADOW_BOUNCE_WEIGHT)
+	upgrade_pool.add_item(upgrade_shadow_deep, SHADOW_DEEP_WEIGHT)
 	
 	
 ## 5 分钟之后提高稀有/罕见权重，让后期构筑成型
