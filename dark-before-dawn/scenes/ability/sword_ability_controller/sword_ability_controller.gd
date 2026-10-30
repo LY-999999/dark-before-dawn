@@ -52,6 +52,8 @@ const ECHO_TINT := Color(0.62, 0.86, 1.0, 1.0)
 
 var base_damage = 5
 var additional_damage_percent = 1
+## 最近一次的强化表（武器大师要用它算别的武器的加成）
+var current_upgrades: Dictionary = {}
 var base_wait_time: float
 var attack_range: float = BASE_RANGE
 
@@ -188,14 +190,21 @@ func maybe_spawn_shadow(player: Node2D) -> void:
 func get_range_scale() -> float:
 	return attack_range / BASE_RANGE
 
-## 单发伤害：基础 × 剑伤加成 × 快刃/执剑的倍率
+## 单发伤害：基础 × 剑伤加成 × 快刃/执剑的倍率 ×（武器大师传递过来的斧伤）
 func get_damage() -> float:
-	var damage: float = base_damage * additional_damage_percent * GameEvents.all_stats_multiplier * GameEvents.damage_multiplier
+	var damage: float = base_damage * additional_damage_percent * get_weapon_master_multiplier() * GameEvents.all_stats_multiplier * GameEvents.damage_multiplier
 	if fast_blade:
 		damage *= FAST_BLADE_DAMAGE
 	if grip_sword:
 		damage *= GRIP_DAMAGE
 	return damage
+
+## 武器大师：斧伤以 45% 追加到剑上
+func get_weapon_master_multiplier() -> float:
+	if not GameEvents.has_weapon_master(current_upgrades):
+		return 1.0
+	var axe_bonus: float = GameEvents.get_weapon_damage_bonus(current_upgrades, 'axe_damage', GameEvents.AXE_DAMAGE_PER_LEVEL)
+	return 1.0 + axe_bonus * GameEvents.WEAPON_MASTER_INHERIT
 
 ## 鼠标离角色太近时，回退到“最近的敌人”方向，保证总有朝向。
 func get_aim_direction(player: Node2D) -> Vector2:
@@ -228,6 +237,8 @@ func get_quantity(current_upgrades: Dictionary, upgrade_id: String) -> int:
 	return int(current_upgrades[upgrade_id]['quantity'])
 
 func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Dictionary) -> void:
+	# 记住强化表：武器大师要用它把斧伤传递给剑
+	current_upgrades = current_upgrades
 	# 攻击范围：范围强化 × 全属性倍率
 	attack_range = BASE_RANGE * (1 + get_quantity(current_upgrades, 'sword_range') * RANGE_BONUS_PER_LEVEL) * GameEvents.get_stats_multiplier(current_upgrades)
 

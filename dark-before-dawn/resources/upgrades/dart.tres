@@ -1,13 +1,14 @@
-[gd_resource type="Resource" script_class="AbilityUpgrade" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="Ability" load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://resources/upgrades/ability_upgrade.gd" id="1_dart"]
+[ext_resource type="PackedScene" path="res://scenes/ability/dart_ability_controller/dart_ability_controller.tscn" id="1_ctrl"]
+[ext_resource type="Script" path="res://resources/upgrades/ability.gd" id="2_script"]
 
 [resource]
-script = ExtResource("1_dart")
+script = ExtResource("2_script")
+ability_controller_scene = ExtResource("1_ctrl")
 id = "dart"
 max_quantity = 1
 name = "飞镖"
 description = "打得狠准。"
-effect_description = "每 2 秒自动朝最近的敌人丢出飞镖，
-可穿透 1 个目标。"
+effect_description = "每 2 秒自动朝最近的敌人丢出飞镖，可穿透 1 个目标。"
 rarity = 1

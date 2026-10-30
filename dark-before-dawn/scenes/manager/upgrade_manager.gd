@@ -27,8 +27,21 @@ const LATE_GAME_TIME: float = 300.0
 ## 每局可以重掷几次升级选项
 const REROLL_COUNT: int = 3
 
-## 铁砧在稀有池里的权重（比飞斧更少见）
-const ANVIL_WEIGHT: int = 3
+## 铁砧在稀有池里的权重（和别的稀有卡一样，不再压权重）
+const ANVIL_WEIGHT: int = 10
+
+## 飞斧 / 铁砧 系的强化：拿到对应武器之后才会进入卡池
+const AXE_RETURN_WEIGHT: int = 8
+const AXE_DOUBLE_WEIGHT: int = 8
+const AXE_HOMING_WEIGHT: int = 8
+const ANVIL_HEAVY_WEIGHT: int = 8
+const ANVIL_SCOPE_WEIGHT: int = 8
+const SLIME_ANVIL_WEIGHT: int = 6
+## 斧 + 砧 都拿到之后才会进池的联动卡
+const QUENCH_WEIGHT: int = 8
+const AXE_ANVIL_WEIGHT: int = 8
+## 斧 + 砧 + 飞镖 三件齐全才会进池
+const WEAPON_MASTER_WEIGHT: int = 6
 
 ## 「回复」（小血包）：出现概率随已损失血量上升
 const HEAL_NO_DROP_MISSING: float = 0.2   # 损失血量 ≤20% 时完全不出现
@@ -55,6 +68,11 @@ var current_upgrades = {}
 var upgrade_pool: WeightedTable = WeightedTable.new()
 ## 影子系强化是否已经进池（拿到影子后只加一次）
 var shadow_chain_added: bool = false
+## 飞斧 / 铁砧 / 联动卡 是否已经进池（都是只加一次）
+var axe_chain_added: bool = false
+var anvil_chain_added: bool = false
+var axe_anvil_added: bool = false
+var weapon_master_added: bool = false
 ## 下一次升级是否享受“击败精英/Boss”的稀有度加成
 var pity_pending: bool = false
 ## 本局剩余的重掷次数
@@ -86,6 +104,15 @@ var upgrade_drink_me = preload('res://resources/upgrades/drink_me.tres')
 var upgrade_echo = preload('res://resources/upgrades/echo.tres')
 var upgrade_sacrifice = preload('res://resources/upgrades/sacrifice.tres')
 var upgrade_xp_gain = preload('res://resources/upgrades/xp_gain.tres')
+var upgrade_axe_return = preload('res://resources/upgrades/axe_return.tres')
+var upgrade_axe_double = preload('res://resources/upgrades/axe_double.tres')
+var upgrade_axe_homing = preload('res://resources/upgrades/axe_homing.tres')
+var upgrade_anvil_heavy = preload('res://resources/upgrades/anvil_heavy.tres')
+var upgrade_anvil_scope = preload('res://resources/upgrades/anvil_scope.tres')
+var upgrade_slime_anvil = preload('res://resources/upgrades/slime_anvil.tres')
+var upgrade_quench = preload('res://resources/upgrades/quench.tres')
+var upgrade_axe_anvil = preload('res://resources/upgrades/axe_anvil.tres')
+var upgrade_weapon_master = preload('res://resources/upgrades/weapon_master.tres')
 
 func _ready():
 	upgrade_pool.add_item(upgrade_axe, 10)
@@ -136,10 +163,42 @@ func apply_upgrade(upgrade: AbilityUpgrade) -> void:
 	GameEvents.emit_ability_upgrade_added(upgrade, current_upgrades)
 
 func update_upgrade_pool(chosen_upgrade: AbilityUpgrade) -> void:
-	if chosen_upgrade.id == upgrade_axe.id:
-		upgrade_pool.add_item(upgrade_axe_damage, 10)
 	if chosen_upgrade.id == upgrade_shadow.id:
 		add_shadow_upgrades()
+	refresh_weapon_chains()
+
+
+## 飞斧 / 铁砧 / 联动卡 的进池门槛：
+##   飞斧系      → 拿到「飞斧」
+##   铁砧系      → 拿到「铁砧」
+##   淬火 / 斧砧 → 飞斧 + 铁砧
+##   武器大师    → 飞斧 + 铁砧 + 飞镖
+func refresh_weapon_chains() -> void:
+	var has_axe: bool = current_upgrades.has('axe')
+	var has_anvil: bool = current_upgrades.has('anvil')
+	var has_dart: bool = current_upgrades.has('dart')
+
+	if has_axe and not axe_chain_added:
+		axe_chain_added = true
+		upgrade_pool.add_item(upgrade_axe_damage, 10)
+		upgrade_pool.add_item(upgrade_axe_return, AXE_RETURN_WEIGHT)
+		upgrade_pool.add_item(upgrade_axe_double, AXE_DOUBLE_WEIGHT)
+		upgrade_pool.add_item(upgrade_axe_homing, AXE_HOMING_WEIGHT)
+
+	if has_anvil and not anvil_chain_added:
+		anvil_chain_added = true
+		upgrade_pool.add_item(upgrade_anvil_heavy, ANVIL_HEAVY_WEIGHT)
+		upgrade_pool.add_item(upgrade_anvil_scope, ANVIL_SCOPE_WEIGHT)
+		upgrade_pool.add_item(upgrade_slime_anvil, SLIME_ANVIL_WEIGHT)
+
+	if has_axe and has_anvil and not axe_anvil_added:
+		axe_anvil_added = true
+		upgrade_pool.add_item(upgrade_quench, QUENCH_WEIGHT)
+		upgrade_pool.add_item(upgrade_axe_anvil, AXE_ANVIL_WEIGHT)
+
+	if has_axe and has_anvil and has_dart and not weapon_master_added:
+		weapon_master_added = true
+		upgrade_pool.add_item(upgrade_weapon_master, WEAPON_MASTER_WEIGHT)
 
 
 ## 「影子」到手之后，影子系强化（重影 / 如影随形 / 黑暗之拥 / 子影）才会进卡池

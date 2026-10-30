@@ -13,6 +13,8 @@ const DAMAGE_INHERIT := 1.0 / 3.0
 @onready var timer: Timer = $Timer
 
 var sword_damage_bonus: float = 0.0
+## 最近一次的强化表（武器大师要用）
+var current_upgrades: Dictionary = {}
 
 func _ready() -> void:
 	timer.wait_time = INTERVAL
@@ -36,9 +38,16 @@ func on_timer_timeout() -> void:
 
 	var dart = dart_scene.instantiate()
 	dart.direction = direction
-	dart.damage = DART_DAMAGE * (1.0 + sword_damage_bonus * DAMAGE_INHERIT) * GameEvents.all_stats_multiplier * GameEvents.damage_multiplier
+	dart.damage = DART_DAMAGE * get_damage_multiplier() * GameEvents.all_stats_multiplier * GameEvents.damage_multiplier
 	foreground_layer.add_child(dart)
 	dart.global_position = player.global_position + direction * 10.0
+
+
+## 伤害倍率：默认继承 1/3 剑伤；有「武器大师」时改成剑伤/斧伤各按 45% 传递过来
+func get_damage_multiplier() -> float:
+	if GameEvents.has_weapon_master(current_upgrades):
+		return GameEvents.get_weapon_multiplier(current_upgrades, 0.0)
+	return 1.0 + sword_damage_bonus * DAMAGE_INHERIT
 
 
 ## 自动锁定最近的敌人；范围内没有敌人时才退回鼠标方向
@@ -67,6 +76,7 @@ func get_aim_direction(player: Node2D) -> Vector2:
 
 
 func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Dictionary) -> void:
+	current_upgrades = current_upgrades
 	if upgrade.id == 'sword_damage':
 		sword_damage_bonus = current_upgrades['sword_damage']['quantity'] * .15
 ## 武器可能在剑伤已经加过点之后才拿到，这里补一次初始值
@@ -78,5 +88,6 @@ func refresh_from_state() -> void:
 	if manager == null:
 		return
 	var upgrades: Dictionary = manager.current_upgrades
+	current_upgrades = upgrades
 	if upgrades.has('sword_damage'):
 		sword_damage_bonus = int(upgrades['sword_damage']['quantity']) * .15

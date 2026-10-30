@@ -44,6 +44,34 @@ func emit_elite_defeated() -> void:
 func emit_boss_defeated() -> void:
 	boss_defeated.emit()
 
+# --- 武器伤害加成 -----------------------------------------------------------
+## 剑击伤害 / 磨刀石（斧伤）每层的加成
+const SWORD_DAMAGE_PER_LEVEL: float = 0.15
+const AXE_DAMAGE_PER_LEVEL: float = 0.12
+## 「武器大师」：别的武器的伤害加成按这个比例传递给本武器
+const WEAPON_MASTER_INHERIT: float = 0.45
+
+func has_weapon_master(current_upgrades: Dictionary) -> bool:
+	if not current_upgrades.has('weapon_master'):
+		return false
+	return int(current_upgrades['weapon_master']['quantity']) > 0
+
+## 某张伤害卡提供的加成总量（没有这张卡就是 0）
+func get_weapon_damage_bonus(current_upgrades: Dictionary, upgrade_id: String, per_level: float) -> float:
+	if not current_upgrades.has(upgrade_id):
+		return 0.0
+	return float(int(current_upgrades[upgrade_id]['quantity'])) * per_level
+
+## 武器伤害倍率：有「武器大师」时，其它武器的伤害加成按 45% 生效。
+## own_bonus 传本武器自己的伤害加成（剑传剑伤、斧传斧伤，飞镖/铁砧传 0）。
+func get_weapon_multiplier(current_upgrades: Dictionary, own_bonus: float) -> float:
+	if not has_weapon_master(current_upgrades):
+		return 1.0 + own_bonus
+	var sword := get_weapon_damage_bonus(current_upgrades, 'sword_damage', SWORD_DAMAGE_PER_LEVEL)
+	var axe := get_weapon_damage_bonus(current_upgrades, 'axe_damage', AXE_DAMAGE_PER_LEVEL)
+	var others := (sword + axe) - own_bonus
+	return 1.0 + own_bonus + others * WEAPON_MASTER_INHERIT
+
 ## 根据当前升级计算「全属性」倍率（蛋白粉 +5% / 九龙之力 +15%，乘算）
 func get_stats_multiplier(current_upgrades: Dictionary) -> float:
 	var mult := 1.0
