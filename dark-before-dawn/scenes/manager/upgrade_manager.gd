@@ -41,11 +41,19 @@ const XP_BASE_WEIGHT: int = 14            # 开局权重
 const XP_LATE_WEIGHT: int = 2             # XP_DECAY_TIME 之后的权重
 const XP_DECAY_TIME: float = 300.0        # 5 分钟后降到最低
 
+## 影子系强化：拿到「影子」之后才会进入卡池
+const SHADOW_MULTI_WEIGHT: int = 8
+const SHADOW_FOLLOW_WEIGHT: int = 8
+const SHADOW_EMBRACE_WEIGHT: int = 10
+const SHADOW_BOUNCE_WEIGHT: int = 8
+
 @export var experience_manager: ExperienceManager
 @export var upgrade_screen_scene: PackedScene
 
 var current_upgrades = {}
 var upgrade_pool: WeightedTable = WeightedTable.new()
+## 影子系强化是否已经进池（拿到影子后只加一次）
+var shadow_chain_added: bool = false
 ## 下一次升级是否享受“击败精英/Boss”的稀有度加成
 var pity_pending: bool = false
 ## 本局剩余的重掷次数
@@ -62,6 +70,10 @@ var upgrade_player_speed = preload('res://resources/upgrades/player_speed.tres')
 var upgrade_fast_blade = preload('res://resources/upgrades/fast_blade.tres')
 var upgrade_sword_grip = preload('res://resources/upgrades/sword_grip.tres')
 var upgrade_shadow = preload('res://resources/upgrades/shadow.tres')
+var upgrade_shadow_multi = preload('res://resources/upgrades/shadow_multi.tres')
+var upgrade_shadow_follow = preload('res://resources/upgrades/shadow_follow.tres')
+var upgrade_shadow_embrace = preload('res://resources/upgrades/shadow_embrace.tres')
+var upgrade_shadow_bounce = preload('res://resources/upgrades/shadow_bounce.tres')
 var upgrade_heal = preload('res://resources/upgrades/heal.tres')
 var upgrade_dart = preload('res://resources/upgrades/dart.tres')
 var upgrade_bleed = preload('res://resources/upgrades/bleed.tres')
@@ -124,6 +136,19 @@ func apply_upgrade(upgrade: AbilityUpgrade) -> void:
 func update_upgrade_pool(chosen_upgrade: AbilityUpgrade) -> void:
 	if chosen_upgrade.id == upgrade_axe.id:
 		upgrade_pool.add_item(upgrade_axe_damage, 10)
+	if chosen_upgrade.id == upgrade_shadow.id:
+		add_shadow_upgrades()
+
+
+## 「影子」到手之后，影子系强化（重影 / 如影随形 / 黑暗之拥 / 子影）才会进卡池
+func add_shadow_upgrades() -> void:
+	if shadow_chain_added:
+		return
+	shadow_chain_added = true
+	upgrade_pool.add_item(upgrade_shadow_multi, SHADOW_MULTI_WEIGHT)
+	upgrade_pool.add_item(upgrade_shadow_follow, SHADOW_FOLLOW_WEIGHT)
+	upgrade_pool.add_item(upgrade_shadow_embrace, SHADOW_EMBRACE_WEIGHT)
+	upgrade_pool.add_item(upgrade_shadow_bounce, SHADOW_BOUNCE_WEIGHT)
 	
 	
 ## 5 分钟之后提高稀有/罕见权重，让后期构筑成型

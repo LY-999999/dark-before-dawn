@@ -1,4 +1,4 @@
-extends CharacterBody2D
+﻿extends CharacterBody2D
 class_name Player
 
 @export var arena_time_manager: ArenaTimeManager
@@ -28,6 +28,8 @@ const DRINK_ME_SCALE: float = 0.85
 ## 「献祭」：最大生命 -20%，全部伤害 +40%
 const SACRIFICE_HP_LOSS: float = 0.8
 const SACRIFICE_DAMAGE: float = 1.4
+## 「黑暗之拥」：最大生命 -60%（换来影子概率与伤害）
+const SHADOW_EMBRACE_HP_LOSS: float = 0.4
 ## 「脑白金」：每层拾取经验值提升比例
 const XP_GAIN_BONUS: float = 0.1
 
@@ -165,17 +167,23 @@ func apply_stat_upgrades(current_upgrades: Dictionary) -> void:
 		xp_level = int(current_upgrades['xp_gain']['quantity'])
 	GameEvents.experience_gain_multiplier = 1.0 + XP_GAIN_BONUS * xp_level
 
-	# --- 生命上限：基础值 × (1 + 12% × 血橙层数) × 全属性倍率 × 献祭 ---
+	# 「黑暗之拥」：最大生命 -60%，换来影子必定出现与更高影子伤害
+	var embrace: bool = current_upgrades.has('shadow_embrace') \
+		and int(current_upgrades['shadow_embrace']['quantity']) > 0
+	var embrace_hp: float = SHADOW_EMBRACE_HP_LOSS if embrace else 1.0
+
+	# --- 生命上限：基础值 × (1 + 12% × 血橙层数) × 全属性倍率 × 献祭 × 黑暗之拥 ---
 	var orange_level := 0
 	if current_upgrades.has('blood_orange'):
 		orange_level = int(current_upgrades['blood_orange']['quantity'])
-	var new_max: float = base_max_health * (1.0 + BLOOD_ORANGE_HP * orange_level) * all_mult * sacrifice_hp
+	var new_max: float = base_max_health * (1.0 + BLOOD_ORANGE_HP * orange_level) * all_mult * sacrifice_hp * embrace_hp
 	var old_max: float = health_component.max_health
-	if not is_equal_approx(new_max, old_max):
+	# 上限变化时，当前血量按比例缩放（并至少留 1 点，避免拿卡当场暴毙）
+	if old_max > 0.0 and not is_equal_approx(new_max, old_max):
+		var health_ratio: float = new_max / old_max
+		var new_current: float = clampf(health_component.current_health * health_ratio, 1.0, new_max)
 		health_component.max_health = new_max
-		health_component.current_health = clampf(
-			health_component.current_health + (new_max - old_max), 0.0, new_max
-		)
+		health_component.current_health = new_current
 		health_component.health_changed.emit()
 
 	# --- 移动速度 ---

@@ -5,6 +5,9 @@ const DASH_SPEED: float = 430.0
 const LINGER_TIME: float = 0.35
 const FADE_TIME: float = 0.15
 const ARRIVE_DISTANCE: float = 8.0
+## 「子影」：命中后向最近的另一个敌人弹射一次，伤害按比例打折
+const BOUNCE_RATIO: float = 0.35
+const SHADOW_SCENE := preload('res://scenes/ability/shadow_strike/shadow_strike.tscn')
 
 @onready var body: Sprite2D = $Body
 @onready var slash: Sprite2D = $Slash
@@ -14,6 +17,10 @@ const ARRIVE_DISTANCE: float = 8.0
 ## 由控制器在 add_child 之前设置
 var damage: float = 1.0
 var body_texture: Texture2D
+## 「子影」：命中后弹射一次
+var bounce_enabled: bool = false
+## 弹射出来的子影不要再去追刚被打中的那只
+var exclude_target: Node2D = null
 
 var _target: Node2D
 var _finished: bool = false
@@ -25,7 +32,7 @@ func _ready() -> void:
 	hitbox_component.damage = damage
 	slash.texture = load("res://scenes/ability/sword_ability/sword.png")
 	slash.hide()
-	_target = find_nearest_enemy()
+	_target = find_nearest_enemy(exclude_target)
 	if _target == null:
 		_linger = LINGER_TIME
 
@@ -50,6 +57,8 @@ func _strike() -> void:
 	_finished = true
 	collision.disabled = true
 
+	_spawn_bounce()
+
 	# 补一刀的小斩击（同样是漆黑剪影）
 	var direction: Vector2 = (_target.global_position - global_position)
 	slash.global_position = global_position
@@ -70,12 +79,32 @@ func _fade_out() -> void:
 	await tween.finished
 	queue_free()
 
-func find_nearest_enemy() -> Node2D:
+## 「子影」：命中之后再放一只小影子，扑向最近的另一个敌人
+func _spawn_bounce() -> void:
+	if not bounce_enabled:
+		return
+	if _target == null or not is_instance_valid(_target):
+		return
+	var parent := get_parent()
+	if parent == null:
+		return
+	var bounced = SHADOW_SCENE.instantiate()
+	bounced.damage = damage * BOUNCE_RATIO
+	bounced.body_texture = body_texture
+	bounced.exclude_target = _target
+	# 先在父节点坐标系里落位，再 add_child —— _ready() 里要靠位置挑目标
+	if parent is Node2D:
+		bounced.position = (parent as Node2D).to_local(_target.global_position)
+	parent.add_child(bounced)
+
+func find_nearest_enemy(exclude: Node2D = null) -> Node2D:
 	var nearest: Node2D = null
 	var best: float = INF
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		var node := enemy as Node2D
 		if node == null:
+			continue
+		if node == exclude:
 			continue
 		var distance: float = global_position.distance_squared_to(node.global_position)
 		if distance < best:

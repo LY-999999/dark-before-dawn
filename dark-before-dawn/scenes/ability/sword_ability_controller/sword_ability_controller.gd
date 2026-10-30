@@ -28,6 +28,14 @@ const GRIP_SECTOR_HALF_ANGLE: float = 0.87
 const SHADOW_CHANCE: float = 0.35
 const SHADOW_DAMAGE_RATIO: float = 0.45
 const SHADOW_SCENE := preload('res://scenes/ability/shadow_strike/shadow_strike.tscn')
+## 「如影随形」：每层 +10 个百分点
+const SHADOW_CHANCE_PER_LEVEL: float = 0.10
+## 「黑暗之拥」：概率 +100%，溢出的每 10% 转成 10% 影子伤害
+const EMBRACE_CHANCE_BONUS: float = 1.0
+const EMBRACE_STEP: float = 0.10
+const EMBRACE_DAMAGE_PER_STEP: float = 0.10
+## 多只影子同时出现时的散开半径，避免完全重叠
+const SHADOW_SPREAD: float = 9.0
 
 ## 「回响」：每次挥剑额外补一记 60% 伤害的剑影（形态照抄普攻，尺寸小一圈）
 const ECHO_DELAY: float = 0.12
@@ -49,6 +57,11 @@ var fast_blade: bool = false
 var grip_sword: bool = false
 var has_shadow: bool = false
 var has_echo: bool = false
+## 影子系强化
+var shadow_multi_level: int = 0      # 「重影」：每次多出几个影子
+var shadow_follow_level: int = 0     # 「如影随形」：概率加成层数
+var shadow_embrace: bool = false     # 「黑暗之拥」：概率拉满 + 换伤害
+var shadow_bounce: bool = false      # 「子影」：命中后弹射
 
 func _ready():
 	base_wait_time = timer.wait_time
@@ -127,20 +140,46 @@ func spawn_echo(player: Node2D, direction: Vector2, distance: float) -> void:
 		echo.scale = Vector2.ONE * get_range_scale() * ECHO_SCALE
 
 
-## 每次挥剑按概率在角色位置留下一个影子，冲向最近的敌人补一刀
+## 当前影子出现概率：「如影随形」每层 +10 点，「黑暗之拥」再 +100 点（上限 100%）
+func get_shadow_chance() -> float:
+	var chance: float = SHADOW_CHANCE + SHADOW_CHANCE_PER_LEVEL * float(shadow_follow_level)
+	if shadow_embrace:
+		chance += EMBRACE_CHANCE_BONUS
+	return chance
+
+
+## 影子伤害占剑伤的比例：黑暗之拥把溢出的概率按「每 10% → +10% 伤害」折算
+func get_shadow_damage_ratio() -> float:
+	var ratio: float = SHADOW_DAMAGE_RATIO
+	if shadow_embrace:
+		var excess: float = maxf(0.0, get_shadow_chance() - 1.0)
+		var steps: float = floorf(excess / EMBRACE_STEP + 0.001)
+		ratio *= 1.0 + steps * EMBRACE_DAMAGE_PER_STEP
+	return ratio
+
+
+## 每次挥剑按概率在角色位置留下影子，冲向最近的敌人补一刀
+## 「重影」可以让一次触发多出 1~2 只影子
 func maybe_spawn_shadow(player: Node2D) -> void:
-	if randf() > SHADOW_CHANCE:
+	if randf() > minf(get_shadow_chance(), 1.0):
 		return
-	var shadow = SHADOW_SCENE.instantiate()
-	shadow.damage = get_damage() * SHADOW_DAMAGE_RATIO
-	var player_texture = player.get_node_or_null('Visuals/PlayerTexture')
-	if player_texture != null and player_texture.texture != null:
-		shadow.body_texture = player_texture.texture
 	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
 	if foreground_layer == null:
 		return
-	foreground_layer.add_child(shadow)
-	shadow.global_position = player.global_position
+
+	var count: int = 1 + shadow_multi_level
+	var player_texture = player.get_node_or_null('Visuals/PlayerTexture')
+	for i in count:
+		var shadow = SHADOW_SCENE.instantiate()
+		shadow.damage = get_damage() * get_shadow_damage_ratio()
+		shadow.bounce_enabled = shadow_bounce
+		if player_texture != null and player_texture.texture != null:
+			shadow.body_texture = player_texture.texture
+		foreground_layer.add_child(shadow)
+		var offset := Vector2.ZERO
+		if count > 1:
+			offset = Vector2.RIGHT.rotated(TAU * float(i) / float(count)) * SHADOW_SPREAD
+		shadow.global_position = player.global_position + offset
 
 ## 以基础射程为 1 的缩放系数：1.0 / 1.15 / 1.3 / 1.45
 func get_range_scale() -> float:
@@ -189,6 +228,13 @@ func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Diction
 	# 攻击范围：范围强化 × 全属性倍率
 	attack_range = BASE_RANGE * (1 + get_quantity(current_upgrades, 'sword_range') * RANGE_BONUS_PER_LEVEL) * GameEvents.get_stats_multiplier(current_upgrades)
 
+	# 影子系：每次升级都按当前词条全量重算，避免漏掉先拿影子再拿强化的情况
+	has_shadow = get_quantity(current_upgrades, 'shadow') > 0
+	shadow_multi_level = get_quantity(current_upgrades, 'shadow_multi')
+	shadow_follow_level = get_quantity(current_upgrades, 'shadow_follow')
+	shadow_embrace = get_quantity(current_upgrades, 'shadow_embrace') > 0
+	shadow_bounce = get_quantity(current_upgrades, 'shadow_bounce') > 0
+
 	match upgrade.id:
 		'sword_rate':
 			update_wait_time(current_upgrades)
@@ -201,7 +247,5 @@ func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Diction
 			update_wait_time(current_upgrades)
 		'sword_grip':
 			grip_sword = get_quantity(current_upgrades, 'sword_grip') > 0
-		'shadow':
-			has_shadow = get_quantity(current_upgrades, 'shadow') > 0
 		'echo':
 			has_echo = get_quantity(current_upgrades, 'echo') > 0
