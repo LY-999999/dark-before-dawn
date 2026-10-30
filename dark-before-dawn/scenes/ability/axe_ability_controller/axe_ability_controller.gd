@@ -81,6 +81,12 @@ func on_timer_timeout() -> void:
 		foreground.add_child(axe_instance)
 		axe_instance.global_position = player.global_position
 
+	# 斧砧 + 淬火：铁砧不再单独落地，改为这次投掷吃掉攒下的充能
+	if merged and quench_owned:
+		var anvil := get_anvil_controller()
+		if anvil != null:
+			anvil.consume_quench()
+
 ## 斧砧状态下飞斧的整体尺寸（拿到砧用瞄准镜再放大一圈）
 func get_merge_scale() -> float:
 	var value: float = MERGE_BONUS

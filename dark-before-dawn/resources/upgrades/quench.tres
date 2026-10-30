@@ -8,5 +8,5 @@ id = "quench"
 max_quantity = 1
 name = "淬火"
 description = "飞斧为铁砧充能。"
-effect_description = "飞斧每命中一次敌人，下次铁砧伤害 +10%（至多 +80%），落地后清零。"
+effect_description = "飞斧每命中一次敌人，下次铁砧伤害 +10%（至多 +80%），落地后清零。\n斧砧合体后改为给下一次投掷充能。"
 rarity = 1

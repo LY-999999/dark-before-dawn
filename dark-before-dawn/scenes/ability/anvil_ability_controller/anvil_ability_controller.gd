@@ -162,10 +162,15 @@ func compute_damage(upgrades: Dictionary) -> float:
 	)
 
 ## 飞斧命中时调用（淬火充能）
+## 斧砧合体后铁砧不再单独落地，充能改为由「下一次投掷」消耗（见 consume_quench）。
 func on_axe_hit() -> void:
-	if not quench_owned or merged:
+	if not quench_owned:
 		return
 	quench_charge = minf(quench_charge + QUENCH_PER_HIT, QUENCH_MAX)
+
+## 斧砧合体后：斧砧飞出的一瞬间把充能清空（伤害已经在投掷时结算进去了）
+func consume_quench() -> void:
+	quench_charge = 0.0
 
 ## 斧砧要把铁砧伤害叠加到飞斧上时读这个值（含淬火充能）
 func get_current_damage() -> float:

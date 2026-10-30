@@ -12,9 +12,9 @@ const MAX_RADIUS: float = 100.0
 const OUT_TIME: float = 3.0
 ## 回旋斧收回段的时长
 const BACK_TIME: float = 1.5
-## 自瞄：范围与转向速度（每秒 90°）
+## 自瞄：范围与转向速度（每秒 150°）
 const HOMING_RANGE: float = 70.0
-const HOMING_TURN_RATE: float = PI * 0.5
+const HOMING_TURN_RATE: float = PI * 5.0 / 6.0
 ## 分裂出来的小斧
 const SPLIT_COUNT: int = 3
 const SPLIT_ORBIT_RADIUS: float = 18.0
