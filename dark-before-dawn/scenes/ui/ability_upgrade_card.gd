@@ -45,6 +45,26 @@ func set_ability_upgrade(upgrade: AbilityUpgrade):
 	name_label.text = upgrade.name
 	description_label.text = get_display_description(upgrade)
 	_apply_rarity_style(upgrade.rarity)
+	_fit_description_height.call_deferred()
+
+## 自动换行的描述会把行数变多，这里按实际换行高度把卡片撑高，避免长描述被裁掉
+func _fit_description_height() -> void:
+	# 等布局算出 Label 的真实宽度
+	for i in 8:
+		await get_tree().process_frame
+		if description_label.size.x > 10.0:
+			break
+	var font: Font = description_label.get_theme_font("font")
+	var font_size: int = description_label.get_theme_font_size("font_size")
+	if font == null:
+		return
+	var width: float = description_label.size.x
+	if width <= 10.0:
+		width = maxf(size.x - 16.0, 100.0)
+	var needed: float = font.get_multiline_string_size(
+		description_label.text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size
+	).y
+	description_label.custom_minimum_size.y = needed + 6.0
 
 ## 用一圈彩色描边标出稀有度
 func _apply_rarity_style(rarity: int) -> void:
