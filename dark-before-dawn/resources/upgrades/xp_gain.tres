@@ -6,7 +6,7 @@
 script = ExtResource("1_up")
 id = "xp_gain"
 max_quantity = 5
-name = "脑白金"
-description = "补脑，也补经验。
+name = "金坷垃"
+description = "一袋能顶两袋撒。
 拾取经验值 +10%。"
 rarity = 0

@@ -5,14 +5,14 @@ extends Node
 ## 强度控制：
 ##   - 爆炸半径 20，伤害 3，出手间隔 0.8 秒，射程 52（比挥剑小一圈）
 ##   - 追踪落点带 38 的散布，比爆炸+受击半径大，所以会砸偏
-##   - 伤害成长：吃“剑击伤害”“飞斧伤害”的加成，但只吃 1/3
-##     （剑每级 +15% → 铁砧 +5%；斧每级 +10% → 铁砧 +3.3%）
+##   - 伤害成长：吃“剑击伤害”“飞斧伤害”的加成，但只吃一半
+##     （剑每级 +15% → 铁砧 +7.5%；斧每级 +10% → 铁砧 +5%）
 ##   - “攻击范围”强化对剑和铁砧同时生效
 const BASE_RANGE: float = 52.0
 const BASE_DAMAGE: float = 3.0
 const RANGE_BONUS_PER_LEVEL: float = 0.15
-## 铁砧从剑/斧伤害加成里继承的比例
-const DAMAGE_INHERIT: float = 1.0 / 3.0
+## 铁砧从剑/斧伤害加成里继承的比例（卡面文案写“同时强化铁砧”，数值按 50%）
+const DAMAGE_INHERIT: float = 0.5
 const SWORD_DAMAGE_PER_LEVEL: float = 0.15
 const AXE_DAMAGE_PER_LEVEL: float = 0.10
 ## 伤害保留一位小数
@@ -100,7 +100,7 @@ func get_random_position(player: Node2D) -> Vector2:
 func get_random_direction() -> Vector2:
 	return Vector2.RIGHT.rotated(randf() * TAU)
 
-## 铁砧伤害 = 基础伤害 ×（1 + 剑/斧伤害加成之和 × 1/3），保留一位小数。
+## 铁砧伤害 = 基础伤害 ×（1 + 剑/斧伤害加成之和 × 50%），保留一位小数。
 func compute_damage(upgrades: Dictionary) -> float:
 	var sword_bonus := get_quantity(upgrades, 'sword_damage') * SWORD_DAMAGE_PER_LEVEL
 	var axe_bonus := get_quantity(upgrades, 'axe_damage') * AXE_DAMAGE_PER_LEVEL
