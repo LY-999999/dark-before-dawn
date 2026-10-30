@@ -246,6 +246,7 @@ func _spawn_training_dummy() -> void:
 
 
 func _clear_enemies() -> void:
+	var manager := _enemy_manager()
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(enemy):
 			continue
@@ -258,6 +259,9 @@ func _clear_enemies() -> void:
 			health_component.damage(999999.0)
 		else:
 			(enemy as Node).queue_free()
+	# Boss 被清掉之后，自动刷怪要恢复
+	if manager != null:
+		manager.boss_active = false
 	_refresh()
 
 

@@ -4,10 +4,12 @@ extends CharacterBody2D
 ##   - 玩家太近  -> 边后退边打
 ##   - 玩家太远  -> 慢慢靠近到射程里
 ##   - 距离合适  -> 站住放法球
-const RETREAT_DISTANCE := 110.0
-const APPROACH_DISTANCE := 165.0
+const RETREAT_DISTANCE := 92.0
+const APPROACH_DISTANCE := 150.0
 const SHOOT_RANGE := 260.0
 const SHOOT_INTERVAL := 1.8
+## 放完法球后原地定住一小会儿：不再边跑边打
+const SHOOT_HOLD_TIME := 0.55
 const PROJECTILE_SPEED := 95.0
 const PROJECTILE_DAMAGE := 1.5
 const PROJECTILE_SCENE := preload('res://scenes/game_object/wizard_projectile/wizard_projectile.tscn')
@@ -19,6 +21,8 @@ const PROJECTILE_SCENE := preload('res://scenes/game_object/wizard_projectile/wi
 
 var is_moving: bool = false
 var _shoot_timer: float = 0.9
+## > 0 时站着不动（刚放完法球）
+var _hold_timer: float = 0.0
 
 
 func _ready():
@@ -36,8 +40,15 @@ func _process(delta: float) -> void:
 	var distance: float = to_player.length()
 	var direction: Vector2 = to_player.normalized() if distance > 0.5 else Vector2.RIGHT
 
-	if distance < RETREAT_DISTANCE:
-		# 太近了：一边后退一边放法球
+	var holding: bool = _hold_timer > 0.0
+	if holding:
+		_hold_timer = maxf(_hold_timer - delta, 0.0)
+
+	if holding:
+		# 刚放完法球：原地不动
+		velocity_component.decelerate()
+	elif distance < RETREAT_DISTANCE:
+		# 太近了：往后退开
 		velocity_component.accelerate_in_direction(-direction)
 	elif distance > APPROACH_DISTANCE:
 		# 太远了：慢慢凑到射程里
@@ -55,6 +66,7 @@ func _process(delta: float) -> void:
 	if _shoot_timer <= 0.0 and distance <= SHOOT_RANGE:
 		shoot(direction)
 		_shoot_timer = SHOOT_INTERVAL
+		_hold_timer = SHOOT_HOLD_TIME
 
 
 func shoot(direction: Vector2) -> void:

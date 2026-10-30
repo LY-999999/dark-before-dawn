@@ -92,6 +92,8 @@ func start_intro() -> void:
 	if _dead or not is_inside_tree():
 		return
 	_state = State.INTRO
+	# 入场演出期间全场暂停，只有 boss 自己还在动
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
 	clear_battle_effects()
 
@@ -113,12 +115,12 @@ func start_intro() -> void:
 	# 1) 吼叫：屏幕中心正上方扩散波纹
 	play_roar_sound()
 	spawn_sound_wave(center + Vector2(0, -150), 200.0, 1.15, 3)
-	await wait(1.0)
+	await wait(1.0, true)
 
 	# 2) 从屏幕外坠落（镜头跟随 boss）
 	if camera != null:
 		camera.focus_on(self, INTRO_ZOOM)
-	var fall := make_tween()
+	var fall := make_tween(true)
 	fall.tween_property(self, "global_position", center, 0.4).set_ease(Tween.EASE_IN)
 	fall.parallel().tween_method(set_squash_amount, 0.0, 1.0, 0.4)
 	await fall.finished
@@ -127,13 +129,15 @@ func start_intro() -> void:
 	_set_squash_now(Vector2(1.4, 0.6))
 	spawn_sound_wave(center + Vector2(0, -6), 170.0, 0.85, 2)
 	knock_out_all_enemies(false)
-	await squash_back(0.38)
+	await squash_back(0.38, 1.0, true)
 
-	await wait(0.5)
+	await wait(0.5, true)
 	if camera != null:
 		camera.release_focus()
 		camera.clear_arena_limits()
 	get_tree().paused = false
+	# 演出结束：恢复正常的暂停行为（按 ESC 时 boss 也要停手）
+	process_mode = Node.PROCESS_MODE_INHERIT
 	_state = State.IDLE
 	run_loop()
 
@@ -176,6 +180,8 @@ func do_chase() -> void:
 	var elapsed := 0.0
 	while elapsed < CHASE_TIME and not _dead and is_inside_tree():
 		await get_tree().process_frame
+		if get_tree().paused:
+			continue
 		elapsed += get_process_delta_time()
 	if _state == State.CHASE:
 		_state = State.IDLE
@@ -233,6 +239,9 @@ func do_charge() -> void:
 	var elapsed := 0.0
 	var hit_wall := false
 	while elapsed < CHARGE_MAX_TIME and not _dead and is_inside_tree():
+		if get_tree().paused:
+			await get_tree().process_frame
+			continue
 		velocity = dir * CHARGE_SPEED
 		move_and_slide()
 		knock_out_nearby_enemies(CHARGE_HIT_RADIUS, true)
@@ -400,14 +409,16 @@ func replace_farthest_minion_with_wizard(minions: Array) -> void:
 
 # --- 工具 ----------------------------------------------------------------
 
-func make_tween() -> Tween:
+func make_tween(process_while_paused: bool = false) -> Tween:
 	var tween := create_tween()
-	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	if process_while_paused:
+		tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	return tween
 
 
-func wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+## 默认的等待会被 ESC 暂停打断（process_always=false）
+func wait(seconds: float, process_always: bool = false) -> void:
+	await get_tree().create_timer(seconds, process_always).timeout
 
 
 func set_squash_amount(amount: float) -> void:
@@ -425,14 +436,14 @@ func _set_squash_now(squash: Vector2) -> void:
 
 
 ## 从某个形变弹性恢复到正常体型
-func squash_from(from: Vector2, time: float) -> void:
-	var tween := make_tween()
+func squash_from(from: Vector2, time: float, process_while_paused: bool = false) -> void:
+	var tween := make_tween(process_while_paused)
 	tween.tween_method(func(s: Vector2) -> void: _set_squash_now(s), from, Vector2.ONE, time) \
 		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	await tween.finished
 
-func squash_back(time: float, amount: float = 1.0) -> void:
-	var tween := make_tween()
+func squash_back(time: float, amount: float = 1.0, process_while_paused: bool = false) -> void:
+	var tween := make_tween(process_while_paused)
 	tween.tween_method(set_squash_amount, amount, 0.0, time) \
 		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	await tween.finished

@@ -32,6 +32,8 @@ const SHADOW_SCENE := preload('res://scenes/ability/shadow_strike/shadow_strike.
 ## 「回响」：每次挥剑额外补一记 60% 伤害的剑影
 const ECHO_DELAY: float = 0.12
 const ECHO_DAMAGE_RATIO: float = 0.6
+## 剑影染成淡蓝色（直接用挥剑贴图调色）
+const ECHO_TINT := Color(0.62, 0.86, 1.0, 1.0)
 
 @export var sword_ability: PackedScene
 
@@ -102,6 +104,10 @@ func spawn_echo(player: Node2D, direction: Vector2, distance: float) -> void:
 	var echo = sword_ability.instantiate() as SwordAbility
 	foreground_layer.add_child(echo)
 	echo.hitbox_component.damage = get_damage() * ECHO_DAMAGE_RATIO
+	# 剑影：同一张挥剑贴图染成淡蓝色
+	var echo_texture := echo.get_node_or_null('Texture') as Sprite2D
+	if echo_texture != null:
+		echo_texture.modulate = ECHO_TINT
 	echo.global_position = player.global_position + direction * distance
 	echo.rotation = direction.angle()
 	echo.scale = Vector2.ONE * get_range_scale()

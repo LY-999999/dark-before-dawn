@@ -1,8 +1,10 @@
 extends Node
 
-## 「飞镖」：每隔一段时间朝鼠标方向丢出一把飞镖
+## 「飞镖」：每隔一段时间朝「最近的敌人」丢出一把飞镖
 const INTERVAL: float = 2.0
 const DART_DAMAGE: float = 3.0
+## 没有敌人时退化成朝鼠标方向
+const SEEK_RANGE: float = 420.0
 ## 飞镖同样继承 1/3 的剑伤加成
 const DAMAGE_INHERIT := 1.0 / 3.0
 
@@ -30,15 +32,38 @@ func on_timer_timeout() -> void:
 	if foreground_layer == null:
 		return
 
-	var mouse_offset: Vector2 = player.get_global_mouse_position() - player.global_position
-	var direction: Vector2 = mouse_offset.normalized() if mouse_offset.length_squared() > 4.0 \
-		else AimTargeting.get_aim_direction(player)
+	var direction: Vector2 = get_aim_direction(player)
 
 	var dart = dart_scene.instantiate()
 	dart.direction = direction
 	dart.damage = DART_DAMAGE * (1.0 + sword_damage_bonus * DAMAGE_INHERIT) * GameEvents.all_stats_multiplier * GameEvents.damage_multiplier
 	foreground_layer.add_child(dart)
 	dart.global_position = player.global_position + direction * 10.0
+
+
+## 自动锁定最近的敌人；范围内没有敌人时才退回鼠标方向
+func get_aim_direction(player: Node2D) -> Vector2:
+	var nearest: Node2D = null
+	var best_distance: float = SEEK_RANGE * SEEK_RANGE
+	for node in get_tree().get_nodes_in_group('enemy'):
+		var enemy := node as Node2D
+		if enemy == null or not is_instance_valid(enemy):
+			continue
+		if enemy.has_meta('knocked_out'):
+			continue
+		var distance: float = player.global_position.distance_squared_to(enemy.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			nearest = enemy
+	if nearest != null:
+		var to_target: Vector2 = nearest.global_position - player.global_position
+		if to_target.length_squared() > 1.0:
+			return to_target.normalized()
+
+	var mouse_offset: Vector2 = player.get_global_mouse_position() - player.global_position
+	if mouse_offset.length_squared() > 4.0:
+		return mouse_offset.normalized()
+	return AimTargeting.get_aim_direction(player)
 
 
 func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Dictionary) -> void:
