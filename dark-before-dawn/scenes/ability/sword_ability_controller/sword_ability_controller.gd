@@ -29,9 +29,10 @@ const SHADOW_CHANCE: float = 0.35
 const SHADOW_DAMAGE_RATIO: float = 0.45
 const SHADOW_SCENE := preload('res://scenes/ability/shadow_strike/shadow_strike.tscn')
 
-## 「回响」：每次挥剑额外补一记 60% 伤害的剑影
+## 「回响」：每次挥剑额外补一记 60% 伤害的剑影（形态照抄普攻，尺寸小一圈）
 const ECHO_DELAY: float = 0.12
 const ECHO_DAMAGE_RATIO: float = 0.6
+const ECHO_SCALE: float = 0.72
 ## 剑影染成淡蓝色（直接用挥剑贴图调色）
 const ECHO_TINT := Color(0.62, 0.86, 1.0, 1.0)
 
@@ -93,7 +94,9 @@ func on_timer_timeout():
 	if has_echo:
 		spawn_echo(player, aim_direction, attack_distance)
 
-## 「回响」：延迟一小段后在同一位置补一记 60% 伤害的剑影
+## 「回响」：延迟一小段后补一记 60% 伤害的剑影。
+## 完全照抄本次普攻的形态（含执剑的英灵剑式：同样挂在身上、同样扇形横扫），
+## 只是整体缩小一圈、伤害打折。
 func spawn_echo(player: Node2D, direction: Vector2, distance: float) -> void:
 	await get_tree().create_timer(ECHO_DELAY).timeout
 	if not is_inside_tree():
@@ -102,15 +105,26 @@ func spawn_echo(player: Node2D, direction: Vector2, distance: float) -> void:
 	if foreground_layer == null:
 		return
 	var echo = sword_ability.instantiate() as SwordAbility
+	if grip_sword:
+		# 和普攻一样走英灵剑式（跟随角色 + 扇形判定）
+		echo.spirit_sword = true
+		echo.follow_target = player
+		echo.sweep_angle = direction.angle()
+		echo.sweep_radius = GRIP_SECTOR_RADIUS
+		echo.sweep_half_angle = GRIP_SECTOR_HALF_ANGLE
 	foreground_layer.add_child(echo)
 	echo.hitbox_component.damage = get_damage() * ECHO_DAMAGE_RATIO
 	# 剑影：同一张挥剑贴图染成淡蓝色
 	var echo_texture := echo.get_node_or_null('Texture') as Sprite2D
 	if echo_texture != null:
 		echo_texture.modulate = ECHO_TINT
-	echo.global_position = player.global_position + direction * distance
-	echo.rotation = direction.angle()
-	echo.scale = Vector2.ONE * get_range_scale()
+	if grip_sword:
+		echo.scale = Vector2.ONE * get_range_scale() * ECHO_SCALE
+		echo.global_position = player.global_position
+	else:
+		echo.global_position = player.global_position + direction * distance
+		echo.rotation = direction.angle()
+		echo.scale = Vector2.ONE * get_range_scale() * ECHO_SCALE
 
 
 ## 每次挥剑按概率在角色位置留下一个影子，冲向最近的敌人补一刀

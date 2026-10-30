@@ -35,6 +35,11 @@ const HEAL_GUARANTEE_HP: float = 0.3      # 剩余血量 ≤30% 时必定出现
 const HEAL_BASE_WEIGHT: int = 6           # 刚过门槛时的权重
 const HEAL_MAX_WEIGHT: int = 120          # 接近保底时的权重
 
+## 「脑白金」（经验加成）：只在前中期值钱，权重随时间线性下降
+const XP_BASE_WEIGHT: int = 14            # 开局权重
+const XP_LATE_WEIGHT: int = 2             # XP_DECAY_TIME 之后的权重
+const XP_DECAY_TIME: float = 300.0        # 5 分钟后降到最低
+
 @export var experience_manager: ExperienceManager
 @export var upgrade_screen_scene: PackedScene
 
@@ -65,6 +70,7 @@ var upgrade_blood_orange = preload('res://resources/upgrades/blood_orange.tres')
 var upgrade_drink_me = preload('res://resources/upgrades/drink_me.tres')
 var upgrade_echo = preload('res://resources/upgrades/echo.tres')
 var upgrade_sacrifice = preload('res://resources/upgrades/sacrifice.tres')
+var upgrade_xp_gain = preload('res://resources/upgrades/xp_gain.tres')
 
 func _ready():
 	upgrade_pool.add_item(upgrade_axe, 10)
@@ -85,6 +91,7 @@ func _ready():
 	upgrade_pool.add_item(upgrade_drink_me, 8)
 	upgrade_pool.add_item(upgrade_echo, 10)
 	upgrade_pool.add_item(upgrade_sacrifice, 10)
+	upgrade_pool.add_item(upgrade_xp_gain, XP_BASE_WEIGHT)
 	
 	experience_manager.level_up.connect(on_level_up)
 	GameEvents.elite_defeated.connect(on_high_value_enemy_defeated)
@@ -318,8 +325,32 @@ func ensure_heal_card(chosen: Array[AbilityUpgrade]) -> Array[AbilityUpgrade]:
 	return chosen
 
 
+## 「脑白金」权重：随时间线性下降（0 秒 14 → 300 秒 2）
+func calc_xp_gain_weight(elapsed: float) -> int:
+	var t: float = clampf(elapsed / XP_DECAY_TIME, 0.0, 1.0)
+	return maxi(int(round(lerpf(float(XP_BASE_WEIGHT), float(XP_LATE_WEIGHT), t))), XP_LATE_WEIGHT)
+
+
+## 「脑白金」随时间贬值：开局最重，之后线性降到最低
+func refresh_xp_gain_weight() -> void:
+	var in_pool := false
+	for entry in upgrade_pool.items:
+		if entry['item'] == upgrade_xp_gain:
+			in_pool = true
+			break
+	if not in_pool:
+		return
+
+	var elapsed := 0.0
+	var manager := get_arena_time_manager() as ArenaTimeManager
+	if manager != null:
+		elapsed = manager.get_time_elapsed()
+	upgrade_pool.set_item_weight(upgrade_xp_gain, calc_xp_gain_weight(elapsed))
+
+
 func on_level_up(current_level: int):
 	refresh_heal_weight()
+	refresh_xp_gain_weight()
 	_current_screen = upgrade_screen_scene.instantiate()
 	add_child(_current_screen)
 	var chosen_upgrades = pick_upgrades()

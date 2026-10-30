@@ -8,5 +8,5 @@ id = "nine_dragons"
 max_quantity = 1
 name = "九龙之力"
 description = "能量巨大
-全属性 +15%（伤害/攻速/移速/生命/范围）。"
+全属性 +15%。"
 rarity = 2

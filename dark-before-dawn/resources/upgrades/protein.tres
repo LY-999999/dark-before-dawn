@@ -8,5 +8,5 @@ id = "protein"
 max_quantity = 1
 name = "蛋白粉"
 description = "能量微小
-全属性 +5%（伤害/攻速/移速/生命/范围）。"
+全属性 +5%。"
 rarity = 1

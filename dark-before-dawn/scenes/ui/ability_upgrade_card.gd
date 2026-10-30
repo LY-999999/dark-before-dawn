@@ -58,18 +58,10 @@ func _apply_rarity_style(rarity: int) -> void:
 	style.border_color = RARITY_COLORS.get(rarity, Color.WHITE)
 	rarity_border.add_theme_stylebox_override("panel", style)
 
-## 描述随“是否已经拥有铁砧”变化：
-##   - 剑/斧伤害卡在拥有铁砧后，追加一行对铁砧的加成（1/3：剑 15% → 5%，斧 10% → 3.3%）
-##   - 攻击范围卡在拥有铁砧后，才说明同时强化铁砧
+## 描述随“是否已经拥有铁砧”变化：攻击范围卡在拥有铁砧后，才说明同时强化铁砧
 func get_display_description(upgrade: AbilityUpgrade) -> String:
 	var has_anvil := has_anvil_upgrade()
 	match upgrade.id:
-		'sword_damage':
-			if has_anvil:
-				return "%s\n（铁砧伤害 +5%%）" % upgrade.description
-		'axe_damage':
-			if has_anvil:
-				return "%s\n（铁砧伤害 +3.3%%）" % upgrade.description
 		'sword_range':
 			if has_anvil:
 				return "剑击与铁砧的攻击距离提升 15%。"

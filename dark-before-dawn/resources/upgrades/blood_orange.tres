@@ -8,5 +8,5 @@ id = "blood_orange"
 max_quantity = 8
 name = "血橙"
 description = "吃了感觉变高了
-最大生命 +12%（按基础值，可无限叠加）。"
+最大生命 +12%。"
 rarity = 0

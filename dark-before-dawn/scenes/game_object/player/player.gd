@@ -28,6 +28,8 @@ const DRINK_ME_SCALE: float = 0.85
 ## 「献祭」：最大生命 -20%，全部伤害 +40%
 const SACRIFICE_HP_LOSS: float = 0.8
 const SACRIFICE_DAMAGE: float = 1.4
+## 「脑白金」：每层拾取经验值提升比例
+const XP_GAIN_BONUS: float = 0.1
 
 var base_speed = 0
 var base_max_health: float = 0.0
@@ -146,6 +148,12 @@ func apply_stat_upgrades(current_upgrades: Dictionary) -> void:
 		and int(current_upgrades['sacrifice']['quantity']) > 0
 	GameEvents.damage_multiplier = SACRIFICE_DAMAGE if sacrificed else 1.0
 	var sacrifice_hp: float = SACRIFICE_HP_LOSS if sacrificed else 1.0
+
+	# 「脑白金」：拾取经验值倍率
+	var xp_level := 0
+	if current_upgrades.has('xp_gain'):
+		xp_level = int(current_upgrades['xp_gain']['quantity'])
+	GameEvents.experience_gain_multiplier = 1.0 + XP_GAIN_BONUS * xp_level
 
 	# --- 生命上限：基础值 × (1 + 12% × 血橙层数) × 全属性倍率 × 献祭 ---
 	var orange_level := 0

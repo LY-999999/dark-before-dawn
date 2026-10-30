@@ -17,6 +17,9 @@ var all_stats_multiplier: float = 1.0
 ## 「献祭」等只影响伤害的倍率
 var damage_multiplier: float = 1.0
 
+## 「脑白金」：拾取经验瓶时的经验倍率（由玩家在拿到卡时更新）
+var experience_gain_multiplier: float = 1.0
+
 # 「流血了」：玩家拿到后命中会附加持续伤害
 var bleed_enabled: bool = false
 ## 每跳伤害 = 本次命中伤害 × 该比例
