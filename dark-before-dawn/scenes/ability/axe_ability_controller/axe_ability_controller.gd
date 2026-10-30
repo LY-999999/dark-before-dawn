@@ -18,8 +18,9 @@ const BASE_DAMAGE := 6.0
 const EXTRA_AXES_PER_LEVEL: int = 1
 ## 回旋斧：返回段伤害比例，每层 +60%
 const RETURN_RATIO_PER_LEVEL: float = 0.6
-## 斧砧：整体放大与伤害加成
-const MERGE_BONUS: float = 1.75
+## 斧砧：伤害加成与整体放大分开调，避免又大又疼
+const MERGE_DAMAGE_BONUS: float = 1.45
+const MERGE_SCALE: float = 1.42
 const MERGE_SCOPE_SCALE: float = 1.25
 const MERGE_ANVIL_OVERLAY: float = 0.55
 ## 斧砧分裂的小斧伤害比例
@@ -95,7 +96,7 @@ func on_timer_timeout() -> void:
 
 ## 斧砧状态下飞斧的整体尺寸（拿到砧用瞄准镜再放大一圈）
 func get_merge_scale() -> float:
-	var value: float = MERGE_BONUS
+	var value: float = MERGE_SCALE
 	if scope_owned:
 		value *= MERGE_SCOPE_SCALE
 	return value
@@ -107,8 +108,8 @@ func get_hit_damage() -> float:
 		return damage
 	var anvil := get_anvil_controller()
 	if anvil == null:
-		return damage * MERGE_BONUS
-	return damage * MERGE_BONUS + anvil.get_current_damage() * MERGE_BONUS
+		return damage * MERGE_DAMAGE_BONUS
+	return damage * MERGE_DAMAGE_BONUS + anvil.get_current_damage() * MERGE_DAMAGE_BONUS
 
 ## 飞斧本体伤害：斧伤 ×（1 + 1/3 剑伤）；有武器大师时改为互相传递 45%
 func get_axe_damage() -> float:

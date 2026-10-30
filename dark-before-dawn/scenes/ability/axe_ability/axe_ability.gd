@@ -12,10 +12,11 @@ const MAX_RADIUS: float = 100.0
 const OUT_TIME: float = 3.0
 ## 回旋斧收回段的时长
 const BACK_TIME: float = 1.5
+## 没有回旋斧时，飞到最大半径后停留多久再消失
+const LINGER_TIME: float = 0.25
 ## 自瞄：范围与转向速度（每秒 150°）
 const HOMING_RANGE: float = 70.0
-const HOMING_TURN_RATE: float = PI * 5.0 / 6.0
-## 分裂出来的小斧
+const HOMING_TURN_RATE: float = PI * 5.0 / 6.0## 分裂出来的小斧
 const SPLIT_COUNT: int = 3
 const SPLIT_ORBIT_RADIUS: float = 18.0
 const SPLIT_LIFE: float = 2.0
@@ -75,6 +76,10 @@ func _process(delta: float) -> void:
 	else:
 		rotations = minf(_elapsed / OUT_TIME, 1.0) * 2.0
 		hitbox_component.damage = forward_damage
+		# 没有「回旋斧」时飞到最大半径就该消失，否则会一直挂在场上
+		if _elapsed >= OUT_TIME + LINGER_TIME:
+			queue_free()
+			return
 
 	if homing_enabled and not returning and _elapsed <= OUT_TIME * 0.5:
 		_apply_homing(delta)
@@ -87,13 +92,10 @@ func _process(delta: float) -> void:
 
 ## 自瞄：朝角色附近最近的敌人缓慢转向
 func _apply_homing(delta: float) -> void:
-	var player := get_tree().get_first_node_in_group('player') as Node2D
-	if player == null:
-		return
-	var target := _find_nearest_enemy(player)
+	var target := _find_nearest_enemy()
 	if target == null:
 		return
-	var desired := target.global_position - player.global_position
+	var desired := target.global_position - global_position
 	if desired.length() < 1.0:
 		return
 	var current_angle: float = base_rotation.angle()
@@ -101,14 +103,15 @@ func _apply_homing(delta: float) -> void:
 	var step: float = clampf(diff, -HOMING_TURN_RATE * delta, HOMING_TURN_RATE * delta)
 	base_rotation = Vector2.RIGHT.rotated(current_angle + step)
 
-func _find_nearest_enemy(player: Node2D) -> Node2D:
+## 找“离这把斧头最近”的敌人（以前是从角色算，斧头飞远之后就锁不到了）
+func _find_nearest_enemy() -> Node2D:
 	var closest: Node2D = null
 	var closest_distance_squared: float = HOMING_RANGE * HOMING_RANGE
 	for node in get_tree().get_nodes_in_group('enemy'):
 		var enemy := node as Node2D
 		if enemy == null:
 			continue
-		var distance_squared: float = player.global_position.distance_squared_to(enemy.global_position)
+		var distance_squared: float = global_position.distance_squared_to(enemy.global_position)
 		if distance_squared < closest_distance_squared:
 			closest = enemy
 			closest_distance_squared = distance_squared

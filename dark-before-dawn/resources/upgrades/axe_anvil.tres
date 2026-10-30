@@ -8,5 +8,5 @@ id = "axe_anvil"
 max_quantity = 1
 name = "斧砧"
 description = "兄弟齐心，其力断金。"
-effect_description = "铁砧不再单独砸落，改为绑在斧刃上一起飞：体积与伤害各 +75%。"
+effect_description = "铁砧不再单独砸落，改为绑在斧刃上一起飞：体积放大 42%，斧与铁砧伤害各 +45%。"
 rarity = 2
