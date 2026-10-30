@@ -64,13 +64,16 @@ func get_weapon_damage_bonus(current_upgrades: Dictionary, upgrade_id: String, p
 
 ## 武器伤害倍率：有「武器大师」时，其它武器的伤害加成按 45% 生效。
 ## own_bonus 传本武器自己的伤害加成（剑传剑伤、斧传斧伤，飞镖/铁砧传 0）。
+## 注意用乘算：(1 + 自己) * (1 + 其它 * 45%)。
+## 早先写成 1 + 自己 + 其它*45% 会在加成堆高后比「飞斧自带的 1/3 剑伤继承」还低，
+## 导致拿了武器大师反而掉伤害（斧伤 10 层 + 剑伤 10 层时 2.875 < 3.3）。
 func get_weapon_multiplier(current_upgrades: Dictionary, own_bonus: float) -> float:
 	if not has_weapon_master(current_upgrades):
 		return 1.0 + own_bonus
 	var sword := get_weapon_damage_bonus(current_upgrades, 'sword_damage', SWORD_DAMAGE_PER_LEVEL)
 	var axe := get_weapon_damage_bonus(current_upgrades, 'axe_damage', AXE_DAMAGE_PER_LEVEL)
 	var others := (sword + axe) - own_bonus
-	return 1.0 + own_bonus + others * WEAPON_MASTER_INHERIT
+	return (1.0 + own_bonus) * (1.0 + others * WEAPON_MASTER_INHERIT)
 
 ## 根据当前升级计算「全属性」倍率（蛋白粉 +5% / 九龙之力 +15%，乘算）
 func get_stats_multiplier(current_upgrades: Dictionary) -> float:

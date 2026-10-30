@@ -76,7 +76,7 @@ func get_aim_direction(player: Node2D) -> Vector2:
 
 
 func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Dictionary) -> void:
-	current_upgrades = current_upgrades
+	self.current_upgrades = current_upgrades
 	if upgrade.id == 'sword_damage':
 		sword_damage_bonus = current_upgrades['sword_damage']['quantity'] * .15
 ## 武器可能在剑伤已经加过点之后才拿到，这里补一次初始值

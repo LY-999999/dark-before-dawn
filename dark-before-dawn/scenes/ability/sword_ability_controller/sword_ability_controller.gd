@@ -238,7 +238,7 @@ func get_quantity(current_upgrades: Dictionary, upgrade_id: String) -> int:
 
 func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Dictionary) -> void:
 	# 记住强化表：武器大师要用它把斧伤传递给剑
-	current_upgrades = current_upgrades
+	self.current_upgrades = current_upgrades
 	# 攻击范围：范围强化 × 全属性倍率
 	attack_range = BASE_RANGE * (1 + get_quantity(current_upgrades, 'sword_range') * RANGE_BONUS_PER_LEVEL) * GameEvents.get_stats_multiplier(current_upgrades)
 
