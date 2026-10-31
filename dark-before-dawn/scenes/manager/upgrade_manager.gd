@@ -65,8 +65,11 @@ const SHADOW_STEP_WEIGHT: int = 10
 ## 「影斧」：影子 + 飞斧 都要有才进池
 const SHADOW_AXE_WEIGHT: int = 8
 
-## 构筑聚焦：已经押注某一条线之后，另一条线的卡权重打折（不归零）
-const FOCUS_DAMP_MULT: float = 0.55
+## 构筑聚焦（软互斥）：已经押注某一条线之后，另一条线的卡权重打折（不归零，混搭仍可行）。
+## 目的不是禁止混搭，而是避免「两条线都在抽、谁都没成型」的窘境。
+const FOCUS_LINE_BOOST_MULT: float = 1.25   # 已押注那条线的卡
+const FOCUS_DAMP_MULT: float = 0.35         # 另一条线的卡
+const FOCUS_ENTRY_DAMP_MULT: float = 0.60   # 另一条线的入门卡（影子 / 飞斧 / 铁砧）
 ## 判定“押注”的门槛：影子系要拿到影子 + 至少 2 张影子系强化
 const FOCUS_SHADOW_CARDS: int = 2
 
@@ -458,23 +461,53 @@ func refresh_xp_gain_weight() -> void:
 
 ## 「构筑聚焦」：已经押注一条线之后，另一条线的卡权重打折（不会归零，混搭仍然可行）。
 ## 目的不是禁止混搭，而是避免「两条线都在抽、谁都没成型」的窘境。
+##  - 押注的那条线：线内卡 ×1.25
+##  - 另一条线：线内卡 ×0.35、入门卡（影子/飞斧/铁砧）×0.6（还能转，但很难被硬塞）
+##  - 两条线都成型：双方都加成，鼓励真正成型后的混搭
 func refresh_focus_weights() -> void:
 	var shadow_commit := is_shadow_commit()
 	var weapon_commit := is_weapon_commit()
-	var shadow_mult: float = FOCUS_DAMP_MULT if weapon_commit else 1.0
-	var weapon_mult: float = FOCUS_DAMP_MULT if shadow_commit else 1.0
-	if is_equal_approx(shadow_mult, 1.0) and is_equal_approx(weapon_mult, 1.0):
-		return
 
-	for entry in get_shadow_line_cards():
-		_apply_weight_mult(entry['item'], entry['weight'], shadow_mult)
-	for entry in get_weapon_line_cards():
-		_apply_weight_mult(entry['item'], entry['weight'], weapon_mult)
+	var shadow_mult: float = 1.0
+	var weapon_mult: float = 1.0
+	if shadow_commit and not weapon_commit:
+		shadow_mult = FOCUS_LINE_BOOST_MULT
+		weapon_mult = FOCUS_DAMP_MULT
+	elif weapon_commit and not shadow_commit:
+		weapon_mult = FOCUS_LINE_BOOST_MULT
+		shadow_mult = FOCUS_DAMP_MULT
+	elif shadow_commit and weapon_commit:
+		shadow_mult = FOCUS_LINE_BOOST_MULT
+		weapon_mult = FOCUS_LINE_BOOST_MULT
+
+	_apply_line_weights(get_shadow_line_cards(), shadow_mult)
+	_apply_line_weights(get_weapon_line_cards(), weapon_mult)
+
+	# 入门卡：押了武器就别再频繁塞「影子」，押了影子就别再频繁塞「飞斧/铁砧」
+	var shadow_entry_mult: float = FOCUS_ENTRY_DAMP_MULT if weapon_commit and not shadow_commit else 1.0
+	var weapon_entry_mult: float = FOCUS_ENTRY_DAMP_MULT if shadow_commit and not weapon_commit else 1.0
+	_apply_line_weights([{ 'item': upgrade_shadow, 'weight': 10 }], shadow_entry_mult)
+	_apply_line_weights([
+		{ 'item': upgrade_axe, 'weight': 10 },
+		{ 'item': upgrade_anvil, 'weight': ANVIL_WEIGHT },
+	], weapon_entry_mult)
 
 
-func _apply_weight_mult(item, base_weight: int, mult: float) -> void:
-	var weight: int = maxi(int(round(float(base_weight) * mult)), 1)
-	upgrade_pool.set_item_weight(item, weight)
+## 只剩池子里的卡才改权重：已经抽满被移出池子的卡不能被重新塞回来
+func _apply_line_weights(entries: Array, mult: float) -> void:
+	for entry in entries:
+		var item = entry['item']
+		if not is_in_upgrade_pool(item):
+			continue
+		var weight: int = maxi(int(round(float(entry['weight']) * mult)), 1)
+		upgrade_pool.set_item_weight(item, weight)
+
+
+func is_in_upgrade_pool(target_item) -> bool:
+	for entry in upgrade_pool.items:
+		if entry['item'] == target_item:
+			return true
+	return false
 
 
 ## 影子系额外点了几次（影子本体不算）
@@ -510,6 +543,7 @@ func get_shadow_line_cards() -> Array:
 		{ 'item': upgrade_shadow_deep, 'weight': SHADOW_DEEP_WEIGHT },
 		{ 'item': upgrade_shadow_blast, 'weight': SHADOW_BLAST_WEIGHT },
 		{ 'item': upgrade_shadow_step, 'weight': SHADOW_STEP_WEIGHT },
+		{ 'item': upgrade_shadow_axe, 'weight': SHADOW_AXE_WEIGHT },
 	]
 
 
