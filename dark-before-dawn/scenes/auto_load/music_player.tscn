@@ -6,7 +6,7 @@
 [node name="MusicPlayer" type="AudioStreamPlayer"]
 process_mode = 3
 stream = ExtResource("1_k3j7n")
-volume_db = -30.0
+volume_db = -16.0
 autoplay = true
 bus = &"MUSIC"
 script = ExtResource("2_sijf8")
@@ -14,3 +14,11 @@ script = ExtResource("2_sijf8")
 [node name="Timer" type="Timer" parent="."]
 wait_time = 15.0
 one_shot = true
+
+[node name="CalmPlayer" type="AudioStreamPlayer" parent="."]
+volume_db = -60.0
+bus = &"MUSIC"
+
+[node name="BossPlayer" type="AudioStreamPlayer" parent="."]
+volume_db = -60.0
+bus = &"MUSIC"
