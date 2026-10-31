@@ -176,7 +176,13 @@ func _setup_loop_player(player: AudioStreamPlayer, path: String, target_db: floa
 	player.volume_db = target_db
 
 
+## 帧数：QOA / ADPCM 这类压缩流的 data 不是裸 PCM，按 data 大小算会得到 0，
+## 所以优先用「时长 × 采样率」推算，算不出来再退回按位深估算。
 func _get_wav_frames(wav: AudioStreamWAV) -> int:
+	var by_length: int = int(round(wav.get_length() * float(wav.mix_rate)))
+	if by_length > 0:
+		return by_length
+
 	var frame_bytes: int = 1 if not wav.stereo else 2   # 8bit
 	if wav.format == AudioStreamWAV.FORMAT_16_BITS:
 		frame_bytes = 2 if not wav.stereo else 4
