@@ -1,10 +1,10 @@
 extends Node
 class_name VelocityComponent
 
-@export var max_speed: int = 40
+@export var max_speed: float = 40.0
 @export var acceleration: float = 5
 
-var velocity = Vector2.ZERO
+var velocity: Vector2 = Vector2.ZERO
 
 func accelerate_to_player():
 	var owner_node2d = owner as Node2D
@@ -16,7 +16,7 @@ func accelerate_to_player():
 	var direction = (player.global_position - owner_node2d.global_position).normalized()
 	accelerate_in_direction(direction)
 	
-func accelerate_in_direction(direction: Vector2, _max_speed: int = max_speed, _acceleration: float = acceleration):
+func accelerate_in_direction(direction: Vector2, _max_speed: float = max_speed, _acceleration: float = acceleration):
 	var desired_velocity = direction * _max_speed
 	velocity = velocity.lerp(desired_velocity, 1 - exp(-_acceleration * get_process_delta_time()))
 

@@ -5,8 +5,10 @@ extends Node2D
 func _ready():
 	pass
 
-func start(text: String) -> void:
+func start(text: String, font_size: int = 0) -> void:
 	label.text = text
+	if font_size > 0:
+		label.add_theme_font_size_override("font_size", font_size)
 	
 	var tween = create_tween()
 	tween.set_parallel()

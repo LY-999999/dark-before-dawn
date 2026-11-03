@@ -144,10 +144,10 @@ libraries = {
 }
 
 [node name="HealthComponent" parent="." instance=ExtResource("1_hj65g")]
-max_health = 20.0
+max_health = 14.0
 
 [node name="VelocityComponent" parent="." instance=ExtResource("2_5pjsd")]
-max_speed = 60
+max_speed = 44
 acceleration = 20.0
 
 [node name="VialDropComponent" parent="." node_paths=PackedStringArray("health_component") instance=ExtResource("4_fducc")]

@@ -13,6 +13,9 @@ const CLASS_ORDER := ['knight', 'archer', 'default', 'skeleton']
 ## 默认隐藏的职业（在管理员模式里打开“其它职业”后才显示）
 const HIDDEN_CLASSES := ['default', 'skeleton']
 
+## 默认不可选的职业：卡片仍然显示，但按钮灰掉；打开“其它职业”后解锁
+const LOCKED_CLASSES := ['archer']
+
 ## 是否把隐藏职业也列出来（切到管理员模式开关时广播，角色面板会实时重建）
 signal class_visibility_changed
 
@@ -27,6 +30,13 @@ var current_class: PlayerClass = preload('res://resources/player_classes/knight.
 
 func set_class(class_id: String) -> void:
 	current_class = load(PLAYER_CLASSES[class_id])
+
+## 该职业当前是否不可选（管理员打开“其它职业”后全部解锁）
+func is_class_locked(class_id: String) -> bool:
+	if show_hidden_classes:
+		return false
+	return LOCKED_CLASSES.has(class_id)
+
 
 ## 按显示顺序返回当前应该展示的职业 id 列表
 func get_visible_class_ids() -> Array:

@@ -9,10 +9,14 @@ signal selected
 @onready var rarity_border: Panel = $RarityBorder
 
 var disabled = false
+## 卡片默认显示风味描述，鼠标悬停时切换成具体效果
+var flavor_text: String = ""
+var effect_text: String = ""
 
 func _ready() -> void:
 	gui_input.connect(on_gui_input)
 	mouse_entered.connect(on_mouse_entered)
+	mouse_exited.connect(on_mouse_exited)
 
 func play_in(delay: float = 0) -> void:
 	modulate = Color.TRANSPARENT
@@ -36,45 +40,63 @@ func select_card() -> void:
 
 ## 稀有度对应的卡片边框颜色：普通白、稀有蓝、罕见紫
 const RARITY_COLORS := {
-	AbilityUpgrade.Rarity.COMMON: Color(0.95, 0.95, 0.95),
-	AbilityUpgrade.Rarity.RARE: Color(0.30, 0.62, 1.0),
-	AbilityUpgrade.Rarity.EPIC: Color(0.72, 0.40, 1.0),
+	AbilityUpgrade.Rarity.COMMON: Color(1.0, 1.0, 1.0),
+	AbilityUpgrade.Rarity.RARE: Color(0.25, 0.72, 1.0),
+	AbilityUpgrade.Rarity.EPIC: Color(0.85, 0.42, 1.0),
 }
 
 func set_ability_upgrade(upgrade: AbilityUpgrade):
 	name_label.text = upgrade.name
-	description_label.text = get_display_description(upgrade)
+	flavor_text = upgrade.description
+	effect_text = get_display_effect(upgrade)
 	_apply_rarity_style(upgrade.rarity)
+	_set_description(flavor_text)
+	_fit_description_height.call_deferred()
 
 ## 用一圈彩色描边标出稀有度
 func _apply_rarity_style(rarity: int) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0, 0, 0, 0)
 	style.draw_center = false
-	style.border_width_left = 3
-	style.border_width_top = 3
-	style.border_width_right = 3
-	style.border_width_bottom = 3
+	style.border_width_left = 4
+	style.border_width_top = 4
+	style.border_width_right = 4
+	style.border_width_bottom = 4
 	style.border_color = RARITY_COLORS.get(rarity, Color.WHITE)
 	rarity_border.add_theme_stylebox_override("panel", style)
 
-## 描述随“是否已经拥有铁砧”变化：
-##   - 剑/斧伤害卡在拥有铁砧后，追加一行对铁砧的加成（1/3：剑 15% → 5%，斧 10% → 3.3%）
-##   - 攻击范围卡在拥有铁砧后，才说明同时强化铁砧
-func get_display_description(upgrade: AbilityUpgrade) -> String:
+## 悬停时显示的效果文本；「同时强化铁砧」这类条件补充也放这里
+func get_display_effect(upgrade: AbilityUpgrade) -> String:
+	var text: String = upgrade.effect_description
+	if text.is_empty():
+		text = upgrade.description
 	var has_anvil := has_anvil_upgrade()
 	match upgrade.id:
-		'sword_damage':
+		'sword_damage', 'axe_damage':
 			if has_anvil:
-				return "%s\n（铁砧伤害 +5%%）" % upgrade.description
-		'axe_damage':
-			if has_anvil:
-				return "%s\n（铁砧伤害 +3.3%%）" % upgrade.description
+				return "%s\n同时强化铁砧。" % text
 		'sword_range':
 			if has_anvil:
 				return "剑击与铁砧的攻击距离提升 15%。"
-			return "剑击攻击距离提升 15%。"
-	return upgrade.description
+	return text
+
+func _set_description(text: String) -> void:
+	description_label.text = text
+	_fit_description_height()
+
+## 按当前文字的实际换行高度把卡片撑高，避免长描述被裁掉
+func _fit_description_height() -> void:
+	var font: Font = description_label.get_theme_font("font")
+	var font_size: int = description_label.get_theme_font_size("font_size")
+	if font == null:
+		return
+	var width: float = description_label.size.x
+	if width <= 10.0:
+		width = maxf(size.x - 16.0, 100.0)
+	var needed: float = font.get_multiline_string_size(
+		description_label.text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size
+	).y
+	description_label.custom_minimum_size.y = needed + 6.0
 
 func has_anvil_upgrade() -> bool:
 	var manager := find_upgrade_manager()
@@ -95,3 +117,8 @@ func on_gui_input(event: InputEvent):
 func on_mouse_entered():
 	if disabled: return
 	hover_animation_player.play('hover')
+	_set_description(effect_text)
+
+func on_mouse_exited():
+	if disabled: return
+	_set_description(flavor_text)

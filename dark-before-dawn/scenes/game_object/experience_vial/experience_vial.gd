@@ -22,7 +22,8 @@ func tween_collect(percent: float, start_position: Vector2):
 
 
 func collect():
-	GameEvents.emit_experience_vial_collected(1)
+	# 「脑白金」会放大每个经验瓶的经验量
+	GameEvents.emit_experience_vial_collected(1.0 * GameEvents.experience_gain_multiplier)
 	queue_free()
 
 

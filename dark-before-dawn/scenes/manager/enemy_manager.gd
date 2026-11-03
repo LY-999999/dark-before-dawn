@@ -1,8 +1,13 @@
 extends Node
+class_name EnemyManager
 
 const SPAWN_RADIUS: int = 150
 const ELITE_HEALTH_MULTIPLIER := 5.0
 const ELITE_SCALE := Vector2(1.35, 1.35)
+
+## 敌人血量随难度（每 5 秒 +1）成长：前期慢、后期快，跟上玩家的强化速度
+const HEALTH_GROWTH_LINEAR := 0.045
+const HEALTH_GROWTH_QUAD := 0.00055
 
 signal elite_spawned(minute: int, elite: Node2D)
 signal boss_spawned(boss: Node2D)
@@ -21,6 +26,8 @@ var enemy_table = WeightedTable.new()
 
 ## 管理员模式可以关掉自动刷怪（普通刷怪、整分钟精英、黎明 Boss 一起停）
 var spawn_enabled: bool = true
+## Boss 战期间停止一切自动刷怪
+var boss_active: bool = false
 
 func _ready() -> void:
 	enemy_table.add_item(basic_enemy_scene, 10)
@@ -57,7 +64,7 @@ func get_spawn_position() -> Vector2:
 func on_timer_timeout() -> void:
 	timer.start()
 	
-	if not spawn_enabled:
+	if not spawn_enabled or boss_active:
 		return
 	
 	var enemy_scene = enemy_table.pick_item()
@@ -74,12 +81,14 @@ func on_arena_difficulty_increased(arena_difficulty: int) -> void:
 	timer.wait_time = base_spawn_time - time_off
 	
 	if arena_difficulty == 6:
-		enemy_table.add_item(wizard_enemy_scene, 15)
+		enemy_table.add_item(wizard_enemy_scene, 4)
 	if arena_difficulty == 18:
 		enemy_table.add_item(bat_enemy_scene, 10)
 
 func on_minute_elapsed(minute: int) -> void:
 	if not spawn_enabled:
+		return
+	if boss_active:
 		return
 	if arena_time_manager.has_reached_dawn:
 		return
@@ -111,19 +120,30 @@ func on_elite_defeated() -> void:
 func on_dawn_reached() -> void:
 	if not spawn_enabled:
 		return
+	if boss_active:
+		return
 	spawn_boss()
 
 ## 生成终局 Boss。黎明事件与管理员面板共用。
 func spawn_boss() -> Node2D:
+	# 场上已经有一个 Boss 就不再刷第二只
+	for node in get_tree().get_nodes_in_group('enemy'):
+		if node is Node2D and node.has_meta('arena_enemy_tier') \
+				and node.get_meta('arena_enemy_tier') == 'boss' and is_instance_valid(node):
+			return node
+
 	if boss_scene == null:
 		if arena_time_manager != null:
 			arena_time_manager.complete_arena()
 		return null
-	var boss = spawn_enemy(boss_scene)
+	var boss = spawn_enemy(boss_scene, false)
 	if boss == null:
 		if arena_time_manager != null:
 			arena_time_manager.complete_arena()
 		return null
+	boss_active = true
+	if arena_time_manager != null:
+		print("[arena] Boss 出场，游戏时间 %.1f 秒" % arena_time_manager.get_time_elapsed())
 	boss.name = "BossHeran"
 	boss.set_meta("arena_enemy_tier", "boss")
 	var health_component = boss.get_node_or_null("HealthComponent") as HealthComponent
@@ -134,10 +154,11 @@ func spawn_boss() -> Node2D:
 	return boss
 
 func on_boss_defeated() -> void:
+	boss_active = false
 	GameEvents.emit_boss_defeated()
 	arena_time_manager.complete_arena()
 
-func spawn_enemy(enemy_scene: PackedScene) -> Node2D:
+func spawn_enemy(enemy_scene: PackedScene, scale_health: bool = true) -> Node2D:
 	if enemy_scene == null:
 		return null
 	var entities_layer = get_tree().get_first_node_in_group('entities_layer') as Node2D
@@ -145,6 +166,29 @@ func spawn_enemy(enemy_scene: PackedScene) -> Node2D:
 		return null
 	var enemy = enemy_scene.instantiate() as Node2D
 	entities_layer.add_child(enemy)
+	if scale_health:
+		apply_health_scaling(enemy)
 	enemy.global_position = get_spawn_position()
 	return enemy
+
+
+## 当前难度下敌人的血量倍率
+func get_health_multiplier() -> float:
+	if arena_time_manager == null:
+		return 1.0
+	var difficulty := float(arena_time_manager.arena_difficulty)
+	return 1.0 + HEALTH_GROWTH_LINEAR * difficulty + HEALTH_GROWTH_QUAD * difficulty * difficulty
+
+
+## 按难度抬高敌人血量（Boss 与精英各有自己的倍率，不在这里处理）
+func apply_health_scaling(enemy: Node2D) -> void:
+	var health_component := enemy.get_node_or_null('HealthComponent') as HealthComponent
+	if health_component == null:
+		return
+	var multiplier := get_health_multiplier()
+	if multiplier <= 1.0:
+		return
+	health_component.max_health *= multiplier
+	health_component.current_health = health_component.max_health
+
 		

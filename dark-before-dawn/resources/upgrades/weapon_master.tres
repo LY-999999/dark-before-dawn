@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AbilityUpgrade" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/upgrades/ability_upgrade.gd" id="1_weapon_master"]
+
+[resource]
+script = ExtResource("1_weapon_master")
+id = "weapon_master"
+max_quantity = 1
+name = "武器大师"
+description = "你现在是贾科斯！"
+effect_description = "提升武器伤害的强化会以 45% 影响到其它武器（剑、飞斧、飞镖、铁砧）。"
+rarity = 2

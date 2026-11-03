@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AbilityUpgrade" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/upgrades/ability_upgrade.gd" id="1_shadow"]
+
+[resource]
+script = ExtResource("1_shadow")
+id = "shadow"
+max_quantity = 1
+name = "影子"
+description = "我的阴影。"
+effect_description = "攻击时 35% 概率留下影子追敌，
+造成 45% 伤害。"
+rarity = 1
