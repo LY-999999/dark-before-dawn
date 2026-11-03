@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dq4apm2yeomim"
-path="res://.godot/imported/basic_enemy.png-ae6d2d95d69f96d6decd6443b9362f0c.ctex"
+uid="uid://ceppjpqedi86"
+path="res://.godot/imported/animation_8_00.png-9b46f780c7334c5a7afe637171f0ffc0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scenes/game_object/basic_enemy/basic_enemy.png"
-dest_files=["res://.godot/imported/basic_enemy.png-ae6d2d95d69f96d6decd6443b9362f0c.ctex"]
+source_file="res://scenes/game_object/wizard_enemy/animation_8_00.png"
+dest_files=["res://.godot/imported/animation_8_00.png-9b46f780c7334c5a7afe637171f0ffc0.ctex"]
 
 [params]
 
