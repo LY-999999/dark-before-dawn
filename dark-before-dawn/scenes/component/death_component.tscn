@@ -1,7 +1,7 @@
 [gd_scene load_steps=15 format=3 uid="uid://cf7bhpjr84lm5"]
 
 [ext_resource type="Script" path="res://scenes/component/death_component.gd" id="1_6hfwe"]
-[ext_resource type="Texture2D" uid="uid://dq4apm2yeomim" path="res://scenes/game_object/basic_enemy/basic_enemy.png" id="1_xl446"]
+[ext_resource type="Texture2D" uid="uid://crrtkced4qgnu" path="res://scenes/game_object/basic_enemy/tile_0121.png" id="1_xl446"]
 [ext_resource type="PackedScene" uid="uid://dw7d0tgixjav7" path="res://scenes/component/random_stream_player_2d_component.tscn" id="3_4a78i"]
 [ext_resource type="AudioStream" uid="uid://ba4yvxghfpvs8" path="res://assets/audio/footstep_carpet_000.ogg" id="4_m5dqt"]
 [ext_resource type="AudioStream" uid="uid://dxmmcy0cw2m5n" path="res://assets/audio/footstep_carpet_001.ogg" id="5_k0iub"]

@@ -8,6 +8,9 @@ signal back_pressed
 @onready var music_slider: HSlider = %MusicSlider
 @onready var back_button: Button = %BackButton
 
+## 正在把存档里的值同步到滑块，此时不要反过来写存档
+var _syncing: bool = false
+
 func _ready() -> void:
 	back_button.pressed.connect(on_back_pressed)
 	window_button.pressed.connect(on_window_button_pressed)
@@ -21,9 +24,14 @@ func update_display():
 	
 	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
 		window_button.text = "全屏"
-		
+	
+	# 先恢复上次保存的音量，再同步到滑块
+	_syncing = true
+	set_bus_volume_percent('SFX', float(SaveManager.get_setting('volume_sfx', 1.0)))
+	set_bus_volume_percent('MUSIC', float(SaveManager.get_setting('volume_music', 1.0)))
 	sfx_slider.value = get_bus_volume_percent('SFX')
 	music_slider.value = get_bus_volume_percent('MUSIC')
+	_syncing = false
 	update_decimal_button()
 
 func update_decimal_button() -> void:
@@ -42,7 +50,11 @@ func get_bus_volume_percent(bus_name: String):
 
 func set_bus_volume_percent(bus_name: String, percent: float) -> void:
 	var bus_index = AudioServer.get_bus_index(bus_name)
-	var volume_db = linear_to_db(percent)
+	if bus_index < 0:
+		return
+	# 0 增益用线性 0 会得到 -inf dB，夹一下避免滑块被顶飞
+	var clamped := clampf(percent, 0.0, 1.0)
+	var volume_db = linear_to_db(maxf(clamped, 0.0001))
 	AudioServer.set_bus_volume_db(bus_index, volume_db)
 
 func on_window_button_pressed():
@@ -57,6 +69,9 @@ func on_window_button_pressed():
 
 func on_audio_slider_changed(value: float, bus_name: String) -> void: 
 	set_bus_volume_percent(bus_name, value)
+	# 音量要落盘，否则重启就回到默认；同步存档值时不反写
+	if not _syncing:
+		SaveManager.set_setting('volume_%s' % bus_name.to_lower(), value)
 
 func on_back_pressed():
 	back_pressed.emit()

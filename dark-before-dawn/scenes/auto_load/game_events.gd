@@ -44,6 +44,17 @@ func emit_elite_defeated() -> void:
 func emit_boss_defeated() -> void:
 	boss_defeated.emit()
 
+## 开新一局时把这些跨局状态清干净（它们是 autoload，会活过重开）
+func reset_run_state() -> void:
+	skip_boss_intro = false
+	all_stats_multiplier = 1.0
+	damage_multiplier = 1.0
+	experience_gain_multiplier = 1.0
+	bleed_enabled = false
+	bleed_ratio = 0.15
+	bleed_ticks = 4
+	bleed_interval = 0.5
+
 # --- 武器伤害加成 -----------------------------------------------------------
 ## 剑击伤害 / 磨刀石（斧伤）每层的加成
 const SWORD_DAMAGE_PER_LEVEL: float = 0.15

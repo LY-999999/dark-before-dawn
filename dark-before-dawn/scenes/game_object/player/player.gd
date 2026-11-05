@@ -16,6 +16,8 @@ class_name Player
 @onready var dash_component: DashComponent = $DashComponent 
 
 var number_colliding_bodies: int = 0
+## 当前贴在身上的实体（进出成对记账，冲刺时也保留）
+var _colliding_bodies: Array[Node2D] = []
 ## 「回复」卡回血比例
 const HEAL_RATIO: float = 0.3
 ## 「蛋白粉」/「九龙之力」：全属性提升比例
@@ -37,6 +39,9 @@ var base_speed: float = 0.0
 var base_max_health: float = 0.0
 var base_hurtbox_radius: float = 0.0
 var base_body_radius: float = 0.0
+## 当前体型倍率（drink me! 会改小）与朝向，两者一起决定 visuals.scale
+var body_scale: float = 1.0
+var _facing_sign: float = 1.0
 
 @onready var hurtbox_shape: CollisionShape2D = $CollisionArea2D/CollisionShape2D
 @onready var body_shape: CollisionShape2D = $Collision
@@ -46,6 +51,8 @@ func _ready() -> void:
 	
 	health_bar.visible = !town_mode
 	if not town_mode:
+		# 开新一局：把 autoload 里的跨局状态清干净
+		GameEvents.reset_run_state()
 		arena_time_manager.arena_difficulty_increased.connect(on_arena_difficulty_increased)
 		
 	
@@ -95,7 +102,9 @@ func play_animation(direction: Vector2) -> void:
 	
 	var move_sign = sign(direction.x)
 	if move_sign != 0:
-		visuals.scale = Vector2(move_sign, 1)
+		_facing_sign = move_sign
+	# 朝向与体型乘在一起，不要互相覆盖
+	visuals.scale = Vector2(_facing_sign * body_scale, body_scale)
 
 func get_movement_vector() -> Vector2:
 	var x_movement = Input.get_action_strength('move_right') - Input.get_action_strength('move_left')
@@ -113,15 +122,18 @@ func update_health_display():
 	health_bar.value = health_component.get_health_percent()
 	
 func on_body_entered(body: Node2D) -> void:
+	# 用集合记着，冲刺时也照样计数，避免进出一边漏一边漏导致计数漂移
+	if _colliding_bodies.has(body):
+		return
+	_colliding_bodies.append(body)
+	number_colliding_bodies = _colliding_bodies.size()
 	if dash_component.dashing:
 		return
-
-	number_colliding_bodies += 1
 	check_deal_damage()
 
 func on_body_exited(body: Node2D) -> void:
-	if number_colliding_bodies == 0: return
-	number_colliding_bodies -= 1
+	_colliding_bodies.erase(body)
+	number_colliding_bodies = _colliding_bodies.size()
 
 func on_damage_interval_timer_timeout() -> void:
 	check_deal_damage()
@@ -146,8 +158,9 @@ func on_ability_upgrade_added(ability_upgrade: AbilityUpgrade, current_upgrades:
 
 	apply_stat_upgrades(current_upgrades)
 
-	# 「流血了」：拥有该卡时命中附加流血
-	GameEvents.bleed_enabled = current_upgrades.has('bleed')
+	# 「流血了」：拥有该卡（层数 > 0）时命中附加流血
+	GameEvents.bleed_enabled = current_upgrades.has('bleed') \
+		and int(current_upgrades['bleed']['quantity']) > 0
 
 
 ## 按当前升级刷新：全属性倍率、生命上限、移动速度、体型
@@ -167,7 +180,7 @@ func apply_stat_upgrades(current_upgrades: Dictionary) -> void:
 		xp_level = int(current_upgrades['xp_gain']['quantity'])
 	GameEvents.experience_gain_multiplier = 1.0 + XP_GAIN_BONUS * xp_level
 
-	# 「黑暗之拥」：最大生命 -60%，换来影子必定出现与更高影子伤害
+	# 「黑暗之拥」：最大生命 -50%，换来影子必定出现与更高影子伤害
 	var embrace: bool = current_upgrades.has('shadow_embrace') \
 		and int(current_upgrades['shadow_embrace']['quantity']) > 0
 	var embrace_hp: float = SHADOW_EMBRACE_HP_LOSS if embrace else 1.0
@@ -195,8 +208,9 @@ func apply_stat_upgrades(current_upgrades: Dictionary) -> void:
 	# --- 体型（drink me!） ---
 	var small: bool = current_upgrades.has('drink_me') \
 		and int(current_upgrades['drink_me']['quantity']) > 0
-	var body_scale: float = DRINK_ME_SCALE if small else 1.0
-	visuals.scale = Vector2.ONE * body_scale
+	body_scale = DRINK_ME_SCALE if small else 1.0
+	# 朝向翻转交给 play_animation，这里只记体型，避免两套逻辑互抢 scale
+	visuals.scale = Vector2(_facing_sign * body_scale, body_scale)
 	set_shape_radius(hurtbox_shape, base_hurtbox_radius * body_scale)
 	set_shape_radius(body_shape, base_body_radius * body_scale)
 

@@ -12,7 +12,7 @@ extends Node
 const BASE_RANGE: float = 70.0
 const RANGE_BONUS_PER_LEVEL: float = 0.15
 
-## 快刃：攻速 ×3（间隔 ÷3）、伤害 ×0.4
+## 快刃：攻速 ×3（间隔 ÷3）、伤害 ×0.5
 const FAST_BLADE_SPEED: float = 3.0
 const FAST_BLADE_DAMAGE: float = 0.5
 
@@ -92,6 +92,9 @@ func on_timer_timeout():
 
 	var aim_direction := get_aim_direction(player)
 	var attack_distance := get_attack_distance(player)
+	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
+	if foreground_layer == null:
+		return
 	var sword_instance = sword_ability.instantiate() as SwordAbility
 	if grip_sword:
 		# 英灵剑式：扇形判定、剑身拉长、跟随角色
@@ -101,9 +104,6 @@ func on_timer_timeout():
 		sword_instance.sweep_radius = GRIP_SECTOR_RADIUS
 		sword_instance.sweep_half_angle = GRIP_SECTOR_HALF_ANGLE
 
-	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
-	if foreground_layer == null:
-		return
 	foreground_layer.add_child(sword_instance)
 	sword_instance.hitbox_component.damage = get_damage()
 
@@ -125,7 +125,7 @@ func on_timer_timeout():
 ## 完全照抄本次普攻的形态（含执剑的英灵剑式：同样挂在身上、同样扇形横扫），
 ## 只是整体缩小一圈、伤害打折。
 func spawn_echo(player: Node2D, direction: Vector2, distance: float) -> void:
-	await get_tree().create_timer(ECHO_DELAY).timeout
+	await get_tree().create_timer(ECHO_DELAY, false).timeout
 	if not is_inside_tree():
 		return
 	var foreground_layer = get_tree().get_first_node_in_group('foreground_layer')
@@ -213,8 +213,9 @@ func _spawn_shadow_at(world_position: Vector2, layer: Node, player: Node2D) -> v
 		var player_texture = body_source.get_node_or_null('Visuals/PlayerTexture')
 		if player_texture != null and player_texture.texture != null:
 			shadow.body_texture = player_texture.texture
-	layer.add_child(shadow)
+	# 影子在 _ready() 里就要按自身位置索敌，必须先摆好位置再入树
 	shadow.global_position = world_position
+	layer.add_child(shadow)
 
 ## 以基础射程为 1 的缩放系数：1.0 / 1.15 / 1.3 / 1.45
 func get_range_scale() -> float:
@@ -287,8 +288,6 @@ func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Diction
 			update_wait_time(current_upgrades)
 		'sword_damage':
 			additional_damage_percent = 1 + (current_upgrades['sword_damage']['quantity'] * .15)
-		'sword_range':
-			attack_range = BASE_RANGE * (1 + current_upgrades['sword_range']['quantity'] * RANGE_BONUS_PER_LEVEL)
 		'fast_blade':
 			fast_blade = get_quantity(current_upgrades, 'fast_blade') > 0
 			update_wait_time(current_upgrades)
@@ -296,3 +295,6 @@ func on_ability_upgrade_added(upgrade: AbilityUpgrade, current_upgrades: Diction
 			grip_sword = get_quantity(current_upgrades, 'sword_grip') > 0
 		'echo':
 			has_echo = get_quantity(current_upgrades, 'echo') > 0
+
+	# 全属性倍率也影响攻速：每次升级都重算一次，避免先拿蛋白粉时不生效
+	update_wait_time(current_upgrades)

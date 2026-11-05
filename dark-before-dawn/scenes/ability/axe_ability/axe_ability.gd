@@ -16,7 +16,8 @@ const BACK_TIME: float = 1.5
 const LINGER_TIME: float = 0.25
 ## 自瞄：范围与转向速度（每秒 150°）
 const HOMING_RANGE: float = 70.0
-const HOMING_TURN_RATE: float = PI * 5.0 / 6.0## 分裂出来的小斧
+const HOMING_TURN_RATE: float = PI * 5.0 / 6.0
+## 分裂出来的小斧
 const SPLIT_COUNT: int = 3
 const SPLIT_ORBIT_RADIUS: float = 18.0
 const SPLIT_LIFE: float = 2.0
@@ -38,7 +39,7 @@ var homing_enabled: bool = false
 ## 斧砧：铁砧贴图叠在斧刃上
 var carry_anvil: bool = false
 var anvil_overlay_scale: float = 0.55
-## 整体放大倍数（斧砧 1.75；再叠砧用瞄准镜更大）
+## 整体放大倍数（斧砧 1.42；再叠砧用瞄准镜更大）
 var size_multiplier: float = 1.0
 ## 史莱姆砧 + 斧砧：第一次命中分裂小斧
 var split_on_first_hit: bool = false
@@ -126,7 +127,8 @@ func _apply_visuals() -> void:
 	anvil.texture = ANVIL_TEXTURE
 	anvil.scale = Vector2.ONE * anvil_overlay_scale
 	anvil.position = Vector2(0, -7)
-	texture.add_child(anvil)
+	# 挂在斧头上而不是会跟着斧刃自转的贴图上
+	add_child(anvil)
 
 func _on_hitbox_area_entered(area: Area2D) -> void:
 	if not area is HurtboxComponent:
@@ -166,6 +168,12 @@ func _spawn_orbit_shards() -> void:
 		sprite.scale = Vector2.ONE * SPLIT_SPRITE_SCALE
 		shard.add_child(sprite)
 		var hitbox := HITBOX_SCENE.instantiate() as HitboxComponent
+		# hitbox_component.tscn 只有 Area2D 根节点，形状必须自己补，否则判定为空
+		var shard_shape := CollisionShape2D.new()
+		var shard_circle := CircleShape2D.new()
+		shard_circle.radius = SPLIT_SPRITE_SCALE * 16.0
+		shard_shape.shape = shard_circle
+		hitbox.add_child(shard_shape)
 		shard.add_child(hitbox)
 		hitbox.damage = split_damage
 		parent.add_child(shard)

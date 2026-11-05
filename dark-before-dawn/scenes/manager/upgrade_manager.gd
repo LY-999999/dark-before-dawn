@@ -88,6 +88,8 @@ var weapon_master_added: bool = false
 var shadow_axe_added: bool = false
 ## 下一次升级是否享受“击败精英/Boss”的稀有度加成
 var pity_pending: bool = false
+## 当前这组卡（offer）是否带保底：跟着 offer 走，重掷仍然生效
+var pity_for_offer: bool = false
 ## 本局剩余的重掷次数
 var rerolls_left: int = REROLL_COUNT
 var _current_screen: Node = null
@@ -172,7 +174,7 @@ func apply_upgrade(upgrade: AbilityUpgrade) -> void:
 	
 	if upgrade.max_quantity > 0:
 		var current_quantity = current_upgrades[upgrade.id]['quantity']
-		if current_quantity == upgrade.max_quantity:
+		if current_quantity >= upgrade.max_quantity:
 			upgrade_pool.remove_item(upgrade)
 	
 	update_upgrade_pool(upgrade)
@@ -252,11 +254,11 @@ func get_arena_time_manager() -> Node:
 
 
 ## 抽 2 张卡：先按稀有度权重摇出等级，再在该稀有度里按单项权重抽一张。
-## pity_pending 时（击败精英/Boss 后）：权重上移，且第一张必定是稀有或罕见；
-## 如果稀有以上都已经拿完，就退回普通卡。
+## 保底（击败精英/Boss 后）跟着「本次 offer」走：权重上移，且第一张必定是稀有或罕见，
+## 重掷同一组卡时依然生效；玩家选定后由 on_upgrade_selected 清掉。
 func pick_upgrades() -> Array[AbilityUpgrade]:
 	var chosen_upgrades: Array[AbilityUpgrade] = []
-	var weights: Dictionary = RARITY_WEIGHTS_BOOSTED if pity_pending else get_rarity_weights()
+	var weights: Dictionary = RARITY_WEIGHTS_BOOSTED if pity_for_offer else get_rarity_weights()
 
 	for i in 2:
 		if chosen_upgrades.size() >= upgrade_pool.items.size():
@@ -265,7 +267,7 @@ func pick_upgrades() -> Array[AbilityUpgrade]:
 		var upgrade: AbilityUpgrade = null
 
 		# 保底：精英/Boss 之后的第一张一定是稀有或罕见（在稀有以上里按权重摇）
-		if pity_pending and i == 0:
+		if pity_for_offer and i == 0:
 			upgrade = pick_at_least(chosen_upgrades, AbilityUpgrade.Rarity.RARE, weights)
 
 		if upgrade == null:
@@ -355,6 +357,8 @@ func pick_by_rarity(exclude: Array, rarity: int) -> AbilityUpgrade:
 
 func on_upgrade_selected(upgrade: AbilityUpgrade) -> void:
 	apply_upgrade(upgrade)
+	# 这一组卡已经消费掉了，保底不再继承到下一次升级
+	pity_for_offer = false
 
 
 ## 当前玩家血量比例（0~1）；找不到玩家时视为满血
@@ -563,15 +567,22 @@ func get_weapon_line_cards() -> Array:
 
 
 func on_level_up(current_level: int):
+	# 已经有一组卡开着了（管理员连点「立即升级」会走到这里）就别再叠一层
+	if _current_screen != null and is_instance_valid(_current_screen):
+		return
 	refresh_heal_weight()
 	refresh_xp_gain_weight()
 	refresh_focus_weights()
+	# 保底跟着这一组卡走，重掷依然生效
+	pity_for_offer = pity_pending
+	pity_pending = false
+	var chosen_upgrades = ensure_heal_card(pick_upgrades())
+	if chosen_upgrades.is_empty():
+		# 池子被抽空时不弹一个选不了任何东西的界面
+		pity_for_offer = false
+		return
 	_current_screen = upgrade_screen_scene.instantiate()
 	add_child(_current_screen)
-	var chosen_upgrades = pick_upgrades()
-	chosen_upgrades = ensure_heal_card(chosen_upgrades)
-	# 稀有度保底只作用于“下一次”升级
-	pity_pending = false
 	_current_screen.reroll_requested.connect(on_reroll_requested)
 	_current_screen.set_rerolls_left(rerolls_left)
 	_current_screen.set_ability_upgrades(chosen_upgrades as Array[AbilityUpgrade])

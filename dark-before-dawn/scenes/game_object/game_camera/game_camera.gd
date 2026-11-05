@@ -50,15 +50,21 @@ func is_focusing() -> bool:
 	return is_instance_valid(_follow_override)
 ## 把镜头限制在竞技场范围内，避免露出地图外的空白
 var _saved_limits := Rect2i()
+## 是否真的存过原始 limit：没存过时 clear 不能把它们写成 0
+var _limits_saved: bool = false
 
 func set_arena_limits(rect: Rect2) -> void:
 	_saved_limits = Rect2i(limit_left, limit_top, limit_right - limit_left, limit_bottom - limit_top)
+	_limits_saved = true
 	limit_left = int(rect.position.x)
 	limit_top = int(rect.position.y)
 	limit_right = int(rect.end.x)
 	limit_bottom = int(rect.end.y)
 
 func clear_arena_limits() -> void:
+	if not _limits_saved:
+		return
+	_limits_saved = false
 	limit_left = _saved_limits.position.x
 	limit_top = _saved_limits.position.y
 	limit_right = _saved_limits.position.x + _saved_limits.size.x

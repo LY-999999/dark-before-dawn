@@ -28,8 +28,26 @@ var show_hidden_classes: bool = false:
 
 var current_class: PlayerClass = preload('res://resources/player_classes/knight.tres')
 
+func _ready() -> void:
+	# 恢复上次选的职业（存档里没有就用默认的骑士）
+	var saved := str(SaveManager.get_setting('player_class', 'knight'))
+	if not PLAYER_CLASSES.has(saved):
+		return
+	var loaded := load(PLAYER_CLASSES[saved]) as PlayerClass
+	if loaded != null:
+		current_class = loaded
+
 func set_class(class_id: String) -> void:
-	current_class = load(PLAYER_CLASSES[class_id])
+	if not PLAYER_CLASSES.has(class_id):
+		push_warning('未知职业 id：%s（忽略）' % class_id)
+		return
+	var loaded := load(PLAYER_CLASSES[class_id]) as PlayerClass
+	if loaded == null:
+		push_warning('职业资源加载失败：%s（忽略）' % class_id)
+		return
+	current_class = loaded
+	# 落盘，下次开游戏还是这个职业
+	SaveManager.set_setting('player_class', class_id)
 
 ## 该职业当前是否不可选（管理员打开“其它职业”后全部解锁）
 func is_class_locked(class_id: String) -> bool:

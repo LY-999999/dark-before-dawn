@@ -9,6 +9,11 @@ class_name RandomStreamPlayer2DComponent
 func _ready() -> void:
 	pass
 
+## 退出时把正在播的流停掉并释放，否则退出会报告音频播放实例泄漏
+func _exit_tree() -> void:
+	stop()
+	stream = null
+
 func play_random() -> void:
 	if streams == null || streams.size() == 0: return
 	if randomize_pitch: pitch_scale = randf_range(min_pitch, max_pitch)

@@ -27,12 +27,33 @@ func load_save_file():
 		return
 	
 	var file = FileAccess.open(SAVE_FILE_PATH, FileAccess.READ)
-	save_data = file.get_var()
+	if file == null:
+		push_warning('存档打开失败，使用默认档')
+		return
+	var loaded = file.get_var()
+	# 坏档（null / 非字典 / 缺 player）直接回落默认档，别让后面 .has() 崩掉
+	if not loaded is Dictionary:
+		push_warning('存档内容损坏，使用默认档')
+		return
+	var data := loaded as Dictionary
+	if not data.has('player') or not data['player'] is Dictionary:
+		push_warning('存档缺少 player 字段，使用默认档')
+		return
+	save_data = data
 	_ensure_settings()
 
 func save() -> void:
-	var file = FileAccess.open(SAVE_FILE_PATH, FileAccess.WRITE)
+	# 先写临时文件再替换，避免写到一半崩溃把存档写成坏档
+	var temp_path := SAVE_FILE_PATH + '.tmp'
+	var file = FileAccess.open(temp_path, FileAccess.WRITE)
+	if file == null:
+		push_warning('存档写入失败：%s' % temp_path)
+		return
 	file.store_var(save_data)
+	file.close()
+	var dir := DirAccess.open('user://')
+	if dir != null:
+		dir.rename(temp_path, SAVE_FILE_PATH)
 
 ## 旧存档没有 settings 时补齐，避免读设置时报错
 func _ensure_settings() -> void:

@@ -39,8 +39,10 @@ func _ready() -> void:
 
 func get_spawn_position() -> Vector2:
 	var player = get_tree().get_first_node_in_group('player') as Node2D
-	if player == null: return Vector2.ZERO
-	
+	if player == null:
+		# 找不到玩家时不要退回 (0,0)，那会在原点刷怪
+		return Vector2.ZERO
+
 	var spawn_position: Vector2 = Vector2.ZERO
 	var random_direction = Vector2.RIGHT.rotated(randf_range(0, TAU))
 	for i in 4:
@@ -65,6 +67,10 @@ func on_timer_timeout() -> void:
 	timer.start()
 	
 	if not spawn_enabled or boss_active:
+		return
+	# 没有玩家时（切场景/读档中）不要刷怪
+	var player = get_tree().get_first_node_in_group('player') as Node2D
+	if player == null:
 		return
 	
 	var enemy_scene = enemy_table.pick_item()
@@ -142,6 +148,9 @@ func spawn_boss() -> Node2D:
 			arena_time_manager.complete_arena()
 		return null
 	boss_active = true
+	# 不管 boss 是被打死、被清场还是切场景销毁，都要把标记放回去，
+	# 否则自动刷怪会永久停摆
+	boss.tree_exiting.connect(func(): boss_active = false)
 	if arena_time_manager != null:
 		print("[arena] Boss 出场，游戏时间 %.1f 秒" % arena_time_manager.get_time_elapsed())
 	boss.name = "BossHeran"

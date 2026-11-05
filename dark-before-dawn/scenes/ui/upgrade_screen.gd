@@ -10,8 +10,13 @@ signal reroll_requested
 
 ## 剩余重掷次数（由 UpgradeManager 设置）
 var rerolls_left: int = 0
+## 已经选过卡了：动画/收尾期间连点第二张不再生效
+var _selecting: bool = false
+## 打开前是否已经处于暂停（比如从暂停菜单里点「立即升级」）
+var _was_paused: bool = false
 
 func _ready() -> void:
+	_was_paused = get_tree().paused
 	get_tree().paused = true
 	reroll_button.pressed.connect(on_reroll_pressed)
 	update_reroll_button()
@@ -40,13 +45,24 @@ func update_reroll_button() -> void:
 	reroll_button.disabled = rerolls_left <= 0
 
 func on_reroll_pressed() -> void:
-	if rerolls_left <= 0:
+	if rerolls_left <= 0 or _selecting:
 		return
 	reroll_requested.emit()
 
 func on_upgrade_selected(upgrade: AbilityUpgrade) -> void:
+	# 选卡有 0.2~0.3 秒的收尾动画，期间把其它卡和重掷都锁掉，
+	# 否则连点会让一次升级变成两次
+	if _selecting:
+		return
+	_selecting = true
+	for child in card_container.get_children():
+		child.set_process_input(false)
+		if child is Control:
+			(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reroll_button.disabled = true
 	upgrade_selected.emit(upgrade)
 	animation_player.play('out')
 	await animation_player.animation_finished
-	get_tree().paused = false
+	# 恢复成打开前的状态：从暂停菜单里点进来的话，暂停菜单还开着
+	get_tree().paused = _was_paused
 	queue_free()

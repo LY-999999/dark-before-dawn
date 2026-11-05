@@ -8,6 +8,7 @@ const ARRIVE_DISTANCE: float = 8.0
 ## 「子影」：命中后向最近的另一个敌人弹射一次，伤害按比例打折
 const BOUNCE_RATIO: float = 0.35
 const SHADOW_SCENE := preload('res://scenes/ability/shadow_strike/shadow_strike.tscn')
+const SLASH_TEXTURE := preload('res://scenes/ability/sword_ability/sword.png')
 
 @onready var body: Sprite2D = $Body
 @onready var slash: Sprite2D = $Slash
@@ -29,8 +30,11 @@ var hit_radius: float = 5.0
 var _target: Node2D
 var _finished: bool = false
 var _linger: float = 0.0
+## 已经通过 area_entered 结算过的受击框，避免 _strike() 里重复补刀
+var _already_hit: Array[HurtboxComponent] = []
 
 func _ready() -> void:
+	hitbox_component.area_entered.connect(_on_hitbox_area_entered)
 	if body_texture != null:
 		body.texture = body_texture
 	hitbox_component.damage = damage
@@ -39,7 +43,7 @@ func _ready() -> void:
 		var circle := collision.shape.duplicate() as CircleShape2D
 		circle.radius = hit_radius
 		collision.shape = circle
-	slash.texture = load("res://scenes/ability/sword_ability/sword.png")
+	slash.texture = SLASH_TEXTURE
 	slash.hide()
 	_target = find_nearest_enemy(exclude_target)
 	if _target == null:
@@ -62,8 +66,22 @@ func _process(delta: float) -> void:
 	if _linger <= 0.0:
 		_fade_out()
 
+func _on_hitbox_area_entered(area: Area2D) -> void:
+	var hurtbox := area as HurtboxComponent
+	if hurtbox != null and not _already_hit.has(hurtbox):
+		_already_hit.append(hurtbox)
+
 func _strike() -> void:
 	_finished = true
+	# 到点时把身上重叠的判定先补结算一次：靠 area_entered 单条路径，
+	# 卡顿跨帧或刚好停在边缘时这一刀会完全没有伤害
+	for area in hitbox_component.get_overlapping_areas():
+		var hurtbox := area as HurtboxComponent
+		if hurtbox == null:
+			continue
+		if _already_hit.has(hurtbox):
+			continue
+		hurtbox.on_area_entered(hitbox_component)
 	collision.disabled = true
 
 	_spawn_bounce()
@@ -101,6 +119,9 @@ func _spawn_bounce() -> void:
 	bounced.damage = damage * BOUNCE_RATIO
 	bounced.body_texture = body_texture
 	bounced.exclude_target = _target
+	# 影步/影爆的强化也要传给子影，否则子影会退回默认速度与默认判定圈
+	bounced.dash_speed = dash_speed
+	bounced.hit_radius = hit_radius
 	# 先在父节点坐标系里落位，再 add_child —— _ready() 里要靠位置挑目标
 	if parent is Node2D:
 		bounced.position = (parent as Node2D).to_local(_target.global_position)

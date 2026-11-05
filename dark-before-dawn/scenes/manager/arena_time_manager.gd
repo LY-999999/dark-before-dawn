@@ -15,6 +15,10 @@ var arena_difficulty = 0
 var previous_time = 0
 var last_elapsed_minute = 0
 var has_reached_dawn = false
+## 本局是否已经结算过（boss 被打死 + 黎明到时可能各调一次）
+var _completed: bool = false
+## 上一帧广播的黎明进度，值没变就不重复 emit
+var _last_progress: float = -1.0
 
 func _ready() -> void:
 	previous_time = timer.wait_time
@@ -25,7 +29,10 @@ func _process(_delta: float) -> void:
 	if has_reached_dawn:
 		return
 
-	dawn_progress.emit(get_dawn_progress())
+	var progress := get_dawn_progress()
+	if not is_equal_approx(progress, _last_progress):
+		_last_progress = progress
+		dawn_progress.emit(progress)
 	var elapsed_minute = int(get_time_elapsed() / 60.0)
 	while last_elapsed_minute < elapsed_minute:
 		last_elapsed_minute += 1
@@ -52,6 +59,10 @@ func on_timer_timeout() -> void:
 	dawn_reached.emit()
 
 func complete_arena() -> void:
+	# 幂等：打死 boss + 黎明到时都会走到这里，结算只做一次
+	if _completed:
+		return
+	_completed = true
 	var end_screen_instance = end_screen_scene.instantiate()
 	add_child(end_screen_instance)
 	end_screen_instance.play_jingle()

@@ -54,6 +54,8 @@ var _state: int = State.INTRO
 var _facing: float = 1.0
 var _squash: Vector2 = Vector2.ONE
 var _dead: bool = false
+## 入场演出是否还在进行（用于 _exit_tree 兜底恢复暂停）
+var _intro_running: bool = false
 
 
 func _ready() -> void:
@@ -70,6 +72,20 @@ func _ready() -> void:
 		return
 	global_position = get_arena_center() + Vector2(0, -INTRO_FALL_HEIGHT)
 	start_intro.call_deferred()
+
+
+func _exit_tree() -> void:
+	# 入场演出中途被清场 / 切场景时，协程会在 await 处静默终止，
+	# 这里兜底把「全场暂停」和镜头权限还回去，否则游戏会永久卡住
+	if not _intro_running:
+		return
+	_intro_running = false
+	if is_inside_tree() and get_tree() != null:
+		get_tree().paused = false
+	var camera := get_camera()
+	if is_instance_valid(camera):
+		camera.release_focus()
+		camera.clear_arena_limits()
 
 
 func _process(_delta: float) -> void:
@@ -94,6 +110,7 @@ func start_intro() -> void:
 	_state = State.INTRO
 	# 入场演出期间全场暂停，只有 boss 自己还在动
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_intro_running = true
 	get_tree().paused = true
 	clear_battle_effects()
 
@@ -118,7 +135,7 @@ func start_intro() -> void:
 	await wait(1.0, true)
 
 	# 2) 从屏幕外坠落（镜头跟随 boss）
-	if camera != null:
+	if is_instance_valid(camera):
 		camera.focus_on(self, INTRO_ZOOM)
 	var fall := make_tween(true)
 	fall.tween_property(self, "global_position", center, 0.4).set_ease(Tween.EASE_IN)
@@ -132,12 +149,16 @@ func start_intro() -> void:
 	await squash_back(0.38, 1.0, true)
 
 	await wait(0.5, true)
-	if camera != null:
+	if is_instance_valid(camera):
 		camera.release_focus()
 		camera.clear_arena_limits()
+	_intro_running = false
 	get_tree().paused = false
 	# 演出结束：恢复正常的暂停行为（按 ESC 时 boss 也要停手）
 	process_mode = Node.PROCESS_MODE_INHERIT
+	# 演出途中就被打死了就别把状态改回 IDLE，也不会再进行为循环
+	if _dead:
+		return
 	_state = State.IDLE
 	run_loop()
 

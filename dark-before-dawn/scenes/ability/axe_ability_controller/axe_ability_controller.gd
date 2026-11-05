@@ -8,7 +8,7 @@ class_name AxeAbilityController
 ##   回旋斧（axe_return）—— 到最大半径后收回，返回段 60%/层
 ##   自瞄（axe_homing）—— 前半程朝附近敌人缓慢转向
 ##   武器大师（weapon_master）—— 别的武器的伤害加成按 45% 传递过来
-##   斧砧（axe_anvil）—— 铁砧绑到斧刃上：体积 +75%、斧与砧伤害各自 +75%
+##   斧砧（axe_anvil）—— 铁砧绑到斧刃上：整体放大 1.42 倍、斧与砧伤害各 ×1.45
 ##   淬火（quench）—— 每次命中给下一发铁砧充能
 const ATTACK_INTERVAL := 3.0
 ## 没有「武器大师」时，飞斧继承 1/3 的剑伤加成
@@ -27,6 +27,8 @@ const MERGE_ANVIL_OVERLAY: float = 0.55
 const MERGE_SPLIT_RATIO: float = 0.45
 ## 「影斧」：飞斧命中敌人时留下影子的概率
 const SHADOW_AXE_CHANCE: float = 0.25
+## 影斧要把影子交给挥剑控制器生成，用脚本类型认人（常驻的剑控制器没有元数据）
+const SWORD_CONTROLLER_SCRIPT := preload('res://scenes/ability/sword_ability_controller/sword_ability_controller.gd')
 
 @export var axe_ability_scene: PackedScene
 
@@ -152,6 +154,9 @@ func get_sword_controller() -> Node:
 	if parent == null:
 		return null
 	for child in parent.get_children():
+		# 场景里常驻的挥剑控制器没有 ability_upgrade_id 元数据，所以按脚本类型兜底
+		if child.get_script() == SWORD_CONTROLLER_SCRIPT:
+			return child
 		if child.has_meta('ability_upgrade_id') and child.get_meta('ability_upgrade_id') == 'sword':
 			return child
 	return null
