@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+const ArenaBounds := preload("res://scripts/arena_bounds.gd")
+
 ## 终局 Boss「赫岚」
 ##   入场：冻结全场 → 吼叫（波纹）→ 从屏幕外坠落（镜头拉近跟拍）→ 落地冲击波把全场小怪弹出（不掉经验）
 ##   之后循环四种行为：跟随 / 跳跃 / 冲撞 / 吼叫召唤
@@ -36,6 +38,13 @@ const EXHAUST_TINT := Color(0.55, 0.55, 0.62, 1.0)
 const MINION_COUNT := 6
 const MINION_HEALTH := 20.0
 const MINION_RADIUS := 44.0
+## 召唤时两个碰撞体中心的最小距离（Boss 半径 + 小怪半径 + 余量）
+const MINION_BOSS_CLEARANCE := 26.0
+## 两只召唤小怪中心之间的期望间距
+const MINION_SPACING := 12.0
+## 圆环落点不合法时按这个步长向两侧扩展搜索（弧度），最多转半圈
+const MINION_SPAWN_ANGLE_STEP := 0.26
+const MINION_SPAWN_ANGLE_STEPS := 12
 
 const INTRO_ZOOM := 1.3
 const INTRO_FALL_HEIGHT := 340.0
@@ -56,17 +65,21 @@ var _squash: Vector2 = Vector2.ONE
 var _dead: bool = false
 ## 入场演出是否还在进行（用于 _exit_tree 兜底恢复暂停）
 var _intro_running: bool = false
+## 角斗场围墙内侧矩形（世界坐标），第一次用到时缓存
+var _arena_inner_rect := Rect2()
 
 
 func _ready() -> void:
+	# 先算好角斗场边界，后面所有直接改坐标的演出（入场 / 跳跃 / 召唤）都用它夹住
+	_arena_inner_rect = ArenaBounds.compute_inner_rect(self)
 	health_component.max_health = MAX_HEALTH
 	health_component.current_health = MAX_HEALTH
 	velocity_component.max_speed = MOVE_SPEED
 	hurtbox_component.hit.connect(on_hit)
 	health_component.died.connect(on_died)
 	if GameEvents.skip_boss_intro:
-		# 管理员手动刷出来的 Boss 不放入场演出
-		global_position = get_arena_center()
+		# 管理员手动刷出来的 Boss 不放入场演出；玩家贴墙时也要把它拉回场内
+		global_position = clamp_target_inside_arena(get_arena_center())
 		_state = State.IDLE
 		run_loop.call_deferred()
 		return
@@ -96,10 +109,12 @@ func _process(_delta: float) -> void:
 			velocity_component.accelerate_to_player()
 			velocity_component.move(self)
 			update_facing(velocity.x)
+			clamp_inside_arena()
 		State.IDLE:
 			velocity_component.decelerate()
 			velocity_component.move(self)
 			update_facing(velocity.x)
+			clamp_inside_arena()
 
 
 # --- 入场演出 -------------------------------------------------------------
@@ -114,7 +129,7 @@ func start_intro() -> void:
 	get_tree().paused = true
 	clear_battle_effects()
 
-	var center := get_arena_center()
+	var center := clamp_target_inside_arena(get_arena_center())
 	global_position = center + Vector2(0, -INTRO_FALL_HEIGHT)
 	_squash = Vector2(0.9, 1.15)
 	apply_visual_scale()
@@ -124,7 +139,7 @@ func start_intro() -> void:
 	var camera := get_camera()
 	if camera != null and player != null:
 		# 限制镜头不要越出竞技场，避免看到地图外的空白
-		var arena_rect := get_arena_rect()
+		var arena_rect := get_camera_bounds()
 		if arena_rect.size != Vector2.ZERO:
 			camera.set_arena_limits(arena_rect)
 		camera.focus_on(player, INTRO_ZOOM)
@@ -141,6 +156,7 @@ func start_intro() -> void:
 	fall.tween_property(self, "global_position", center, 0.4).set_ease(Tween.EASE_IN)
 	fall.parallel().tween_method(set_squash_amount, 0.0, 1.0, 0.4)
 	await fall.finished
+	clamp_inside_arena()
 
 	# 3) 落地：压扁 + 冲击波 + 把全场小怪弹出（不掉经验）
 	_set_squash_now(Vector2(1.4, 0.6))
@@ -218,13 +234,16 @@ func do_jump() -> void:
 	await prep.finished
 
 	var start := global_position
-	var target := get_player_position()
+	# 落点必须让 Boss 的碰撞体完整留在围墙内：玩家贴墙时直接落到玩家身上，
+	# 会把 Boss 塞进墙里，随后物理去穿透可能把它挤到墙外
+	var target := clamp_target_inside_arena(get_player_position())
 	var hop := make_tween()
 	hop.tween_method(func(p: Vector2) -> void: global_position = p, start, target, JUMP_TIME)
 	hop.parallel().tween_property(visuals, "position:y", -JUMP_HOP_HEIGHT, JUMP_TIME * 0.5).set_ease(Tween.EASE_OUT)
 	hop.chain().tween_property(visuals, "position:y", 0.0, JUMP_TIME * 0.5).set_ease(Tween.EASE_IN)
 	await hop.finished
 	visuals.position.y = 0.0
+	clamp_inside_arena()
 
 	# 落地（boss 落地动画）
 	_set_squash_now(Vector2(1.35, 0.65))
@@ -250,6 +269,8 @@ func do_charge() -> void:
 
 	# 冲出去时恢复成正常贴图（冲刺途中不拉伸）
 	_set_squash_now(Vector2.ONE)
+	# 前摇期间可能被小怪挤歪，出发前先回到墙内
+	clamp_inside_arena()
 
 	var dir: Vector2 = (get_player_position() - global_position).normalized()
 	if dir == Vector2.ZERO:
@@ -268,6 +289,10 @@ func do_charge() -> void:
 		knock_out_nearby_enemies(CHARGE_HIT_RADIUS, true)
 		elapsed += get_process_delta_time()
 		if is_on_wall():
+			hit_wall = true
+			break
+		# 兜底：物理没拦住（被挤进墙 / 出生点异常）时，强制拉回围墙内并当成撞墙
+		if clamp_inside_arena():
 			hit_wall = true
 			break
 		await get_tree().process_frame
@@ -302,6 +327,43 @@ func do_roar() -> void:
 
 
 # --- 小怪弹出 -------------------------------------------------------------
+
+## 在 Boss 周围找一个既在围墙内、又不和 Boss / 已生成小怪叠在一起的落点。
+## 优先用原始圆环角度；贴墙被夹得太近时向两侧扩展搜索，避免小怪被夹在
+## Boss 和墙之间，随后被物理去穿透挤进墙里。
+func pick_minion_spawn_position(minion: Node2D, base_angle: float, used_centers: Array[Vector2]) -> Vector2:
+	var arena := get_arena_inner_rect()
+	var minion_rel := ArenaBounds.get_relative_hit_rect(minion)
+	var boss_center := get_collision_center()
+	var best := ArenaBounds.clamp_desired_position(minion, global_position, arena)
+	var best_score := -INF
+	for k in range(0, MINION_SPAWN_ANGLE_STEPS + 1):
+		# 先试原角度，再按 ±15°、±30°… 向两侧扩展，尽量保持圆环分布
+		var directions: Array = [1.0] if k == 0 else [1.0, -1.0]
+		for direction in directions:
+			var angle: float = base_angle + float(k) * MINION_SPAWN_ANGLE_STEP * float(direction)
+			var desired: Vector2 = global_position \
+				+ Vector2.RIGHT.rotated(angle) * MINION_RADIUS
+			var candidate := ArenaBounds.clamp_desired_position(minion, desired, arena)
+			var center: Vector2 = candidate + minion_rel.position + minion_rel.size * 0.5
+			var gap := center.distance_to(boss_center)
+			var crowd := INF
+			for used in used_centers:
+				crowd = minf(crowd, center.distance_to(used))
+			if gap >= MINION_BOSS_CLEARANCE and crowd >= MINION_SPACING:
+				return candidate
+			var score := minf(gap, MINION_BOSS_CLEARANCE) + minf(crowd, MINION_SPACING)
+			if score > best_score:
+				best_score = score
+				best = candidate
+	return best
+
+
+## 节点碰撞体中心的世界坐标（Boss 的碰撞形状有 y 偏移，不能拿节点原点当中心）
+func get_collision_center() -> Vector2:
+	var relative := ArenaBounds.get_relative_hit_rect(self)
+	return global_position + relative.position + relative.size * 0.5
+
 
 func knock_out_all_enemies(drop_xp: bool) -> void:
 	var victims: Array = []
@@ -373,11 +435,15 @@ func summon_minions() -> void:
 	if entities == null:
 		return
 	var spawned: Array = []
+	var used_centers: Array[Vector2] = []
 	for i in MINION_COUNT:
 		var minion = MINION_SCENE.instantiate()
 		entities.add_child(minion)
 		var angle: float = TAU * float(i) / float(MINION_COUNT)
-		minion.global_position = global_position + Vector2.RIGHT.rotated(angle) * MINION_RADIUS
+		# 贴墙吼叫时，直接按圆环算会把小怪生成到墙外；这里逐个挑安全的落点
+		minion.global_position = pick_minion_spawn_position(minion, angle, used_centers)
+		var relative := ArenaBounds.get_relative_hit_rect(minion)
+		used_centers.append(minion.global_position + relative.position + relative.size * 0.5)
 		var health := minion.get_node_or_null('HealthComponent') as HealthComponent
 		if health != null:
 			health.max_health = MINION_HEALTH
@@ -419,6 +485,7 @@ func replace_farthest_minion_with_wizard(minions: Array) -> void:
 	var wizard = MINION_WIZARD_SCENE.instantiate()
 	entities.add_child(wizard)
 	wizard.global_position = spawn_position
+	ArenaBounds.clamp_body_now(wizard, get_arena_inner_rect())
 	var health := wizard.get_node_or_null('HealthComponent') as HealthComponent
 	if health != null:
 		health.max_health = MINION_HEALTH
@@ -520,8 +587,9 @@ func get_arena_center() -> Vector2:
 	return get_player_position()
 
 
-## 竞技场的世界坐标范围（用 TileMap 的已用区域算出来）
-func get_arena_rect() -> Rect2:
+## 入场跟拍时镜头可看的范围（保持原行为：包含围墙外的装饰地面，
+## 这样 Boss 从画面上方坠落时镜头能跟上去，不会突然被锁在墙内）
+func get_camera_bounds() -> Rect2:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return Rect2()
@@ -531,6 +599,23 @@ func get_arena_rect() -> Rect2:
 	var used := tilemap.get_used_rect()
 	var cell := Vector2(tilemap.tile_set.tile_size)
 	return Rect2(Vector2(used.position) * cell, Vector2(used.size) * cell)
+
+
+## 围墙内侧矩形（世界坐标）；算不出来时返回空 Rect2，所有夹取逻辑会退化为不处理
+func get_arena_inner_rect() -> Rect2:
+	if _arena_inner_rect.size.x <= 0.0 or _arena_inner_rect.size.y <= 0.0:
+		_arena_inner_rect = ArenaBounds.compute_inner_rect(self)
+	return _arena_inner_rect
+
+
+## 把 Boss 的碰撞体整体夹回围墙内；返回是否真的挪动过
+func clamp_inside_arena() -> bool:
+	return ArenaBounds.clamp_body_now(self, get_arena_inner_rect())
+
+
+## 返回一个让 Boss 碰撞体完整留在围墙内的落点
+func clamp_target_inside_arena(target: Vector2) -> Vector2:
+	return ArenaBounds.clamp_desired_position(self, target, get_arena_inner_rect())
 
 
 func get_camera() -> Camera2D:

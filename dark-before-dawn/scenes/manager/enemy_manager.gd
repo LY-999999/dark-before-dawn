@@ -1,6 +1,8 @@
 extends Node
 class_name EnemyManager
 
+const ArenaBounds := preload("res://scripts/arena_bounds.gd")
+
 const SPAWN_RADIUS: int = 150
 const ELITE_HEALTH_MULTIPLIER := 5.0
 const ELITE_SCALE := Vector2(1.35, 1.35)
@@ -29,13 +31,35 @@ var spawn_enabled: bool = true
 ## Boss 战期间停止一切自动刷怪
 var boss_active: bool = false
 
+## 角斗场围墙内侧矩形（世界坐标），第一次刷怪时算出来并缓存
+var _arena_inner_rect := Rect2()
+
 func _ready() -> void:
+	# 放在所有敌人之后处理：等这一帧的 move_and_slide 做完，再把越界敌人夹回来
+	process_priority = 100
 	enemy_table.add_item(basic_enemy_scene, 10)
 	base_spawn_time = timer.wait_time
 	timer.timeout.connect(on_timer_timeout)
 	arena_time_manager.arena_difficulty_increased.connect(on_arena_difficulty_increased)
 	arena_time_manager.minute_elapsed.connect(on_minute_elapsed)
 	arena_time_manager.dawn_reached.connect(on_dawn_reached)
+
+
+func _process(_delta: float) -> void:
+	keep_enemies_in_arena()
+
+
+## 兜底：敌人（尤其是 Boss 召唤的小怪）被 Boss / 同伴挤进墙里时拉回场内。
+## 召唤落点已经做过约束，但 Boss 之后还会移动，可能把小怪挤到墙和身体之间。
+func keep_enemies_in_arena() -> void:
+	var arena := get_arena_inner_rect()
+	if arena.size.x <= 0.0 or arena.size.y <= 0.0:
+		return
+	for node in get_tree().get_nodes_in_group('enemy'):
+		var enemy := node as Node2D
+		if enemy == null or not is_instance_valid(enemy) or enemy.has_meta('knocked_out'):
+			continue
+		ArenaBounds.clamp_body_now(enemy, arena)
 
 func get_spawn_position() -> Vector2:
 	var player = get_tree().get_first_node_in_group('player') as Node2D
@@ -79,6 +103,8 @@ func on_timer_timeout() -> void:
 	entities_layer.add_child(enemy)
 	
 	enemy.global_position = get_spawn_position()
+	# 玩家贴墙时，射线可能给出墙外落点，统一夹回场内
+	ArenaBounds.clamp_body_now(enemy, get_arena_inner_rect())
 
 func on_arena_difficulty_increased(arena_difficulty: int) -> void:
 	var time_off = (.1 / 12) * arena_difficulty
@@ -142,7 +168,7 @@ func spawn_boss() -> Node2D:
 		if arena_time_manager != null:
 			arena_time_manager.complete_arena()
 		return null
-	var boss = spawn_enemy(boss_scene, false)
+	var boss = spawn_enemy(boss_scene, false, false)
 	if boss == null:
 		if arena_time_manager != null:
 			arena_time_manager.complete_arena()
@@ -167,18 +193,30 @@ func on_boss_defeated() -> void:
 	GameEvents.emit_boss_defeated()
 	arena_time_manager.complete_arena()
 
-func spawn_enemy(enemy_scene: PackedScene, scale_health: bool = true) -> Node2D:
+func spawn_enemy(enemy_scene: PackedScene, scale_health: bool = true, clamp_to_arena: bool = true) -> Node2D:
 	if enemy_scene == null:
 		return null
 	var entities_layer = get_tree().get_first_node_in_group('entities_layer') as Node2D
 	if entities_layer == null:
 		return null
+	var spawn_position := get_spawn_position()
 	var enemy = enemy_scene.instantiate() as Node2D
+	# 落点要在入树前设好：Boss 的 _ready 会自己决定入场位置（场地中心 / 天降），
+	# 入树后再覆盖会把它的入场位置冲掉，可能直接落到围墙外。
+	enemy.position = entities_layer.to_local(spawn_position)
 	entities_layer.add_child(enemy)
 	if scale_health:
 		apply_health_scaling(enemy)
-	enemy.global_position = get_spawn_position()
+	if clamp_to_arena:
+		ArenaBounds.clamp_body_now(enemy, get_arena_inner_rect())
 	return enemy
+
+
+## 角斗场围墙内侧矩形（世界坐标）。第一次用到时从 TileMap 碰撞瓦片算出并缓存。
+func get_arena_inner_rect() -> Rect2:
+	if _arena_inner_rect.size.x <= 0.0 or _arena_inner_rect.size.y <= 0.0:
+		_arena_inner_rect = ArenaBounds.compute_inner_rect(self)
+	return _arena_inner_rect
 
 
 ## 当前难度下敌人的血量倍率
