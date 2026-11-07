@@ -9,3 +9,6 @@ Thumbs.db
 
 # 仓库里误放的重复下载副本（整个项目的第二份拷贝，17MB）
 dark-before-dawn-main/
+
+# 导出产物（Project → Export 输出到仓库根 builds/）
+builds/
