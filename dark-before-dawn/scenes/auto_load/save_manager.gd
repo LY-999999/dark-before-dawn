@@ -20,7 +20,16 @@ var save_data: Dictionary = {
 }
 
 func _ready():
+	_ensure_user_dirs()
 	load_save_file()
+
+## 导出版第一次运行时 user:// 目录还不存在，FileAccess 不会自动建父目录，
+## 这里先递归建好（同时把 Godot 写日志用的 logs 子目录一起建出来）。
+func _ensure_user_dirs() -> void:
+	var user_dir := ProjectSettings.globalize_path('user://')
+	DirAccess.make_dir_recursive_absolute(user_dir.path_join('logs'))
+	if not DirAccess.dir_exists_absolute(user_dir):
+		push_warning('无法创建存档目录: %s' % user_dir)
 
 func load_save_file():
 	if not FileAccess.file_exists(SAVE_FILE_PATH):
