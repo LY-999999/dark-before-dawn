@@ -98,13 +98,8 @@ func on_timer_timeout() -> void:
 		return
 	
 	var enemy_scene = enemy_table.pick_item()
-	var enemy = enemy_scene.instantiate() as Node2D
-	var entities_layer = get_tree().get_first_node_in_group('entities_layer')
-	entities_layer.add_child(enemy)
-	
-	enemy.global_position = get_spawn_position()
-	# 玩家贴墙时，射线可能给出墙外落点，统一夹回场内
-	ArenaBounds.clamp_body_now(enemy, get_arena_inner_rect())
+	# 走统一的生成入口：落点先算好再入树、按难度抬血量、最后夹回场内
+	spawn_enemy(enemy_scene)
 
 func on_arena_difficulty_increased(arena_difficulty: int) -> void:
 	var time_off = (.1 / 12) * arena_difficulty
