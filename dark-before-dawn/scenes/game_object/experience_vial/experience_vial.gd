@@ -5,8 +5,14 @@ extends Node2D
 @onready var area_range: Area2D = $Area
 @onready var random_stream: RandomStreamPlayer2DComponent = $RandomStreamPlayer2DComponent
 
+## 这瓶值多少经验：由掉落的敌人决定（小怪 3、法师 8、精英 30…）
+var experience_value: float = 1.0
+
 func _ready():
 	area_range.area_entered.connect(on_area_entered)
+	# 经验越多的瓶子看着越大，方便一眼分辨值不值得去捡
+	var size_mult := clampf(1.0 + (experience_value - 3.0) * 0.05, 0.95, 1.7)
+	texture.scale = Vector2.ONE * size_mult
 
 func tween_collect(percent: float, start_position: Vector2):
 	var player = get_tree().get_first_node_in_group('player')
@@ -22,8 +28,8 @@ func tween_collect(percent: float, start_position: Vector2):
 
 
 func collect():
-	# 「脑白金」会放大每个经验瓶的经验量
-	GameEvents.emit_experience_vial_collected(1.0 * GameEvents.experience_gain_multiplier)
+	# 「金坷垃」会放大每个经验瓶的经验量
+	GameEvents.emit_experience_vial_collected(experience_value * GameEvents.experience_gain_multiplier)
 	queue_free()
 
 

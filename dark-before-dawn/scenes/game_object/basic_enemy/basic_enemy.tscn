@@ -103,7 +103,8 @@ autoplay = &"walk"
 [node name="HealthComponent" parent="." unique_id=1528623162 instance=ExtResource("2_sliiy")]
 
 [node name="VialDropComponent" parent="." unique_id=1449157761 node_paths=PackedStringArray("health_component") instance=ExtResource("3_3hkfu")]
-drop_percent = 0.35
+drop_percent = 0.5
+experience_value = 3
 health_component = NodePath("../HealthComponent")
 
 [node name="VelocityComponent" parent="." unique_id=1367384315 instance=ExtResource("4_jyghh")]

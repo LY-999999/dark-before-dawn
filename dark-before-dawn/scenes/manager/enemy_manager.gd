@@ -6,6 +6,8 @@ const ArenaBounds := preload("res://scripts/arena_bounds.gd")
 const SPAWN_RADIUS: int = 150
 const ELITE_HEALTH_MULTIPLIER := 5.0
 const ELITE_SCALE := Vector2(1.35, 1.35)
+## 精英必掉经验瓶，而且一瓶抵一堆小怪
+const ELITE_EXPERIENCE_VALUE := 30
 
 ## 敌人血量随难度（每 5 秒 +1）成长：前期慢、后期快，跟上玩家的强化速度
 const HEALTH_GROWTH_LINEAR := 0.045
@@ -137,6 +139,11 @@ func spawn_elite(minute: int = 1) -> Node2D:
 	var velocity_component = elite.get_node_or_null("VelocityComponent") as VelocityComponent
 	if velocity_component != null:
 		velocity_component.max_speed = int(velocity_component.max_speed * 1.15)
+	# 精英的经验瓶必掉，而且值更多
+	var vial_drop = elite.get_node_or_null("VialDropComponent") as VialDropComponent
+	if vial_drop != null:
+		vial_drop.drop_percent = 1.0
+		vial_drop.experience_value = ELITE_EXPERIENCE_VALUE
 	elite_spawned.emit(minute, elite)
 	return elite
 

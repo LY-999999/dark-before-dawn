@@ -149,6 +149,8 @@ max_speed = 44
 acceleration = 20.0
 
 [node name="VialDropComponent" parent="." unique_id=790587921 node_paths=PackedStringArray("health_component") instance=ExtResource("4_fducc")]
+drop_percent = 0.85
+experience_value = 8
 health_component = NodePath("../HealthComponent")
 
 [node name="HitFlashComponent" parent="." unique_id=1816006745 node_paths=PackedStringArray("health_component", "sprite") instance=ExtResource("5_4652o")]

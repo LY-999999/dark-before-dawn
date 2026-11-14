@@ -4,7 +4,8 @@ class_name ExperienceManager
 signal experience_updated(current_experience: float, target_experience: float)
 signal level_up(new_level: int)
 
-const TARGET_EXPERIENCE_GROWTH = 5
+## 每升一级目标经验的增量：小一点升级更快（配合不同怪掉更多经验）
+const TARGET_EXPERIENCE_GROWTH = 4
 
 var current_experience = 0
 var current_level = 1
