@@ -76,10 +76,16 @@ static func compute_inner_rect(context: Node) -> Rect2:
 
 	var inner_min := Vector2i(min_x + left, min_y + top)
 	var inner_max := Vector2i(max_x - right, max_y - bottom)
-	return Rect2(
+	# 用节点的世界变换把「格子矩形」换算到世界坐标：TileMap 在 main.tscn 里
+	# 被整体放大过（用来扩大战斗场地），这里必须跟着缩放走，不能直接用格子数 × tile_size。
+	var local_rect := Rect2(
 		Vector2(inner_min) * cell,
 		Vector2(inner_max - inner_min + Vector2i.ONE) * cell
 	)
+	var xform := tilemap.global_transform
+	var p1 := xform * local_rect.position
+	var p2 := xform * local_rect.end
+	return Rect2(p1.min(p2), (p2 - p1).abs())
 
 
 static func _wall_thickness(walls: Dictionary, start: Vector2i, step: Vector2i) -> int:

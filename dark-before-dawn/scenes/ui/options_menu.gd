@@ -4,9 +4,15 @@ signal back_pressed
 
 @onready var window_button: Button = %WindowButton
 @onready var decimal_button: Button = %DecimalButton
+@onready var float_opacity_button: Button = %FloatOpacityButton
+@onready var float_scale_button: Button = %FloatScaleButton
 @onready var sfx_slider: HSlider = %SfxSlider
 @onready var music_slider: HSlider = %MusicSlider
 @onready var back_button: Button = %BackButton
+
+## 伤害飘字可选的透明度与大小档位（点一下切下一档）
+const OPACITY_STEPS := [1.0, 0.85, 0.7, 0.55, 0.4, 0.25]
+const SCALE_STEPS := [1.0, 1.2, 1.4, 1.6, 0.8]
 
 ## 正在把存档里的值同步到滑块，此时不要反过来写存档
 var _syncing: bool = false
@@ -15,6 +21,8 @@ func _ready() -> void:
 	back_button.pressed.connect(on_back_pressed)
 	window_button.pressed.connect(on_window_button_pressed)
 	decimal_button.pressed.connect(on_decimal_button_pressed)
+	float_opacity_button.pressed.connect(on_float_opacity_pressed)
+	float_scale_button.pressed.connect(on_float_scale_pressed)
 	sfx_slider.value_changed.connect(on_audio_slider_changed.bind("SFX"))
 	music_slider.value_changed.connect(on_audio_slider_changed.bind("MUSIC"))
 	update_display()
@@ -33,6 +41,30 @@ func update_display():
 	music_slider.value = get_bus_volume_percent('MUSIC')
 	_syncing = false
 	update_decimal_button()
+	update_float_buttons()
+
+func update_float_buttons() -> void:
+	var opacity: float = clampf(float(SaveManager.get_setting('damage_text_opacity', 1.0)), 0.15, 1.0)
+	var size_scale: float = clampf(float(SaveManager.get_setting('damage_text_scale', 1.0)), 0.5, 2.5)
+	float_opacity_button.text = "%d%%" % roundi(opacity * 100.0)
+	float_scale_button.text = "%d%%" % roundi(size_scale * 100.0)
+
+func on_float_opacity_pressed() -> void:
+	var current: float = float(SaveManager.get_setting('damage_text_opacity', 1.0))
+	SaveManager.set_setting('damage_text_opacity', _next_step(OPACITY_STEPS, current))
+	update_float_buttons()
+
+func on_float_scale_pressed() -> void:
+	var current: float = float(SaveManager.get_setting('damage_text_scale', 1.0))
+	SaveManager.set_setting('damage_text_scale', _next_step(SCALE_STEPS, current))
+	update_float_buttons()
+
+## 在档位表里找最接近的下一档（找不到就用第一档）
+func _next_step(steps: Array, current: float) -> float:
+	for i in steps.size():
+		if is_equal_approx(float(steps[i]), current):
+			return float(steps[(i + 1) % steps.size()])
+	return float(steps[0])
 
 func update_decimal_button() -> void:
 	var show_decimals: bool = SaveManager.get_setting('show_decimal_damage', false)

@@ -5,6 +5,8 @@ const SAVE_FILE_PATH = 'user://game.save'
 ## 默认设置（旧存档里没有 settings 字段时按这里的值走）
 const DEFAULT_SETTINGS := {
 	'show_decimal_damage': false,
+	'damage_text_opacity': 1.0,
+	'damage_text_scale': 1.0,
 }
 
 var save_data: Dictionary = {
@@ -16,6 +18,8 @@ var save_data: Dictionary = {
 	},
 	'settings': {
 		'show_decimal_damage': false,
+		'damage_text_opacity': 1.0,
+		'damage_text_scale': 1.0,
 	}
 }
 
